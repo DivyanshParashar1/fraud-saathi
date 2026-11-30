@@ -193,13 +193,6 @@ eval/                31-case evaluation set + runner
 test/                node:test suite (42 tests, LLM mocked)
 ```
 
-## Honest limits
-
-- An **unofficial helper**, not affiliated with I4C, MHA, RBI or any bank. It never files complaints or contacts banks, and it can be wrong. In an emergency, call **1930** or **112**.
-- Recovery is never promised.
-- STT turns are capped at 30 s by the API, so long stories take a few turns.
-- Keyless mode replies only in Hindi, Hinglish, English, Marathi, Tamil and Bengali (other languages get English), and needs Chrome for the mic.
-- Fraud Saathi stores nothing on its server. Speech and AI providers process the audio and text to answer.
 
 ## License
 
