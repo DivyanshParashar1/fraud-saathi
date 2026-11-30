@@ -77,6 +77,7 @@ for (const c of cases) {
     const replyLang = detectLanguage(r.reply || '');
     results.push({
       id: c.id, rep, lang: c.lang, mode: r.mode, llm_error: r.llm_error || null,
+      llm_model: r.llm?.model || null, llm_ms: r.llm?.ms ?? null, llm_finish: r.llm?.finish || null, llm_completion_tokens: r.llm?.completion_tokens ?? null,
       verdict: r.verdict, verdict_ok: arr(e.verdict).includes(r.verdict), verdict_exact: r.verdict === arr(e.verdict)[0],
       gold_pos: POS.has(arr(e.verdict)[0]), pred_pos: POS.has(r.verdict),
       type: r.scam_type, type_ok: arr(e.scam_type).includes(r.scam_type),
