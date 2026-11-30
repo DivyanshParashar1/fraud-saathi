@@ -18,26 +18,26 @@ export const SCAM_TYPES = {
 };
 
 const KW = {
-  digital_arrest: ['digital arrest', 'arrest', 'arrested', 'warrant', 'cbi', 'police', 'policeman', 'customs', 'narcotics', 'ncb', 'enforcement directorate', ' ed ', 'money laundering', 'video call', 'skype', 'courier', 'fedex', 'parcel', 'drugs', 'giraftar', 'giraftaar', 'thana', 'गिरफ्तार', 'गिरफ़्तार', 'पुलिस', 'सीबीआई', 'वीडियो कॉल', 'पार्सल', 'ड्रग्स', 'कस्टम', 'वारंट'],
-  kyc_otp: ['kyc', 'otp', 'account block', 'account band', 'band ho jayega', 'band ho jaega', 'blocked', 'pan update', 'pan card update', 'aadhaar update', 'केवाईसी', 'ओटीपी', 'बंद हो जाएगा', 'ब्लॉक', 'खाता बंद'],
-  fake_customer_care: ['customer care', 'customer service', 'helpline number', 'refund', 'complaint number', 'google pe number', 'searched on google', 'कस्टमर केयर', 'रिफंड'],
-  upi_collect_qr: ['qr', 'scan', 'receive money', 'paise milenge', 'collect request', 'request bheja', 'pin daalo', 'pin dalo', 'enter pin to receive', 'olx', 'army officer', 'क्यूआर', 'स्कैन', 'पिन डाल'],
-  investment_task: ['task', 'telegram', 'part time', 'part-time', 'youtube like', 'like karne', 'review', 'rating', 'invest', 'investment', 'trading', 'stock tips', 'ipo', 'double', 'returns', 'profit', 'crypto', 'usdt', 'टास्क', 'निवेश', 'मुनाफा', 'ट्रेडिंग', 'टेलीग्राम'],
-  sextortion: ['nude', 'obscene', 'blackmail', 'viral kar', 'viral kar denge', 'sextortion', 'private video', 'morphed video', 'अश्लील', 'वायरल', 'ब्लैकमेल', 'न्यूड'],
-  electricity_bill: ['electricity', 'bijli', 'light bill', 'power cut tonight', 'connection cut', 'connection kat', 'बिजली', 'कनेक्शन कट', 'बिल जमा'],
-  lottery_prize: ['lottery', 'kbc', 'kaun banega', 'prize', 'jeeta', 'jeet gaye', 'inam', 'inaam', 'lucky draw', 'gift', 'इनाम', 'लॉटरी', 'केबीसी'],
-  loan_app: ['loan app', 'instant loan', 'loan wale', 'contacts ko bhej', 'morph', 'harass', 'recovery agent', 'लोन ऐप', 'लोन'],
-  remote_access: ['anydesk', 'any desk', 'teamviewer', 'team viewer', 'quicksupport', 'quick support', 'screen share', 'screen sharing', 'app download karwaya', 'apk', 'एनीडेस्क'],
-  fake_job: ['job offer', 'registration fee', 'joining fee', 'naukri', 'job lagwa', 'work from home', 'नौकरी', 'रजिस्ट्रेशन फीस'],
-  sim_swap: ['sim band', 'sim swap', 'esim', 'e-sim', 'network chala gaya', 'no network', 'सिम बंद', 'सिम'],
+  digital_arrest: ['digital arrest', 'arrest', 'arrested', 'warrant', 'cbi', 'police', 'policeman', 'customs', 'narcotics', 'ncb', 'enforcement directorate', ' ed ', 'money laundering', 'video call', 'skype', 'courier', 'fedex', 'parcel', 'drugs', 'giraftar', 'giraftaar', 'thana', 'गिरफ्तार', 'गिरफ़्तार', 'पुलिस', 'सीबीआई', 'वीडियो कॉल', 'पार्सल', 'ड्रग्स', 'कस्टम', 'वारंट', 'போலீஸ்', 'காவல்துறை', 'கைது', 'சிபிஐ', 'வீடியோ கால்', 'பார்சல்', 'போதைப்பொருள்', 'சுங்க', 'পুলিশ', 'গ্রেফতার', 'গ্রেপ্তার', 'সিবিআই', 'ভিডিও কল', 'পার্সেল', 'ড্রাগ', 'কাস্টমস', 'अटक', 'वॉरंट', 'पोलीस', 'ड्रग्ज', 'कस्टम्स', 'व्हिडिओ कॉल', 'व्हिडीओ कॉल', 'पार्सल'],
+  kyc_otp: ['kyc', 'otp', 'account block', 'account band', 'band ho jayega', 'band ho jaega', 'blocked', 'pan update', 'pan card update', 'aadhaar update', 'केवाईसी', 'ओटीपी', 'बंद हो जाएगा', 'ब्लॉक', 'खाता बंद', 'ஓடிபி', 'கேவைசி', 'கணக்கு முடக்க', 'அக்கவுண்ட் பிளாக்', 'ওটিপি', 'কেওয়াইসি', 'অ্যাকাউন্ট ব্লক', 'অ্যাকাউন্ট বন্ধ', 'অ্যাকাউন্ট বন্ধ', 'ব্লক হয়ে', 'केवायसी', 'खाते बंद', 'खाते ब्लॉक', 'खाते गोठ'],
+  fake_customer_care: ['customer care', 'customer service', 'helpline number', 'refund', 'complaint number', 'google pe number', 'searched on google', 'कस्टमर केयर', 'रिफंड', 'கஸ்டமர் கேர்', 'ரீஃபண்ட்', 'ரீபண்ட்', 'কাস্টমার কেয়ার', 'রিফান্ড', 'कस्टमर केअर', 'परतावा'],
+  upi_collect_qr: ['qr', 'scan', 'receive money', 'paise milenge', 'collect request', 'request bheja', 'pin daalo', 'pin dalo', 'enter pin to receive', 'olx', 'army officer', 'क्यूआर', 'स्कैन', 'पिन डाल', 'கியூஆர்', 'ஸ்கேன்', 'কিউআর', 'স্ক্যান', 'स्कॅन', 'क्यू आर', 'ओएलएक्स'],
+  investment_task: ['task', 'telegram', 'part time', 'part-time', 'youtube like', 'like karne', 'review', 'rating', 'invest', 'investment', 'trading', 'stock tips', 'ipo', 'double', 'returns', 'profit', 'crypto', 'usdt', 'टास्क', 'निवेश', 'मुनाफा', 'ट्रेडिंग', 'टेलीग्राम', 'டிரேடிங்', 'ட்ரேடிங்', 'லாபம்', 'முதலீடு', 'டாஸ்க்', 'டெலிகிராம்', 'வாட்ஸ்அப் குழு', 'ট্রেডিং', 'লাভ', 'বিনিয়োগ', 'টাস্ক', 'টেলিগ্রাম', 'হোয়াটসঅ্যাপ গ্রুপ', 'ट्रेडिंग', 'नफा', 'गुंतवणूक', 'व्हॉट्सअॅप ग्रुप', 'व्हॉट्सॲप ग्रुप'],
+  sextortion: ['nude', 'obscene', 'blackmail', 'viral kar', 'viral kar denge', 'sextortion', 'private video', 'morphed video', 'अश्लील', 'वायरल', 'ब्लैकमेल', 'न्यूड', 'ஆபாச', 'வைரல்', 'பிளாக்மெயில்', 'நிர்வாண', 'অশ্লীল', 'ভাইরাল', 'ব্ল্যাকমেল', 'নগ্ন', 'व्हायरल', 'ब्लॅकमेल', 'नग्न'],
+  electricity_bill: ['electricity', 'bijli', 'light bill', 'power cut tonight', 'connection cut', 'connection kat', 'बिजली', 'कनेक्शन कट', 'बिल जमा', 'மின்சார', 'மின் கட்டணம்', 'மின் இணைப்பு', 'বিদ্যুৎ', 'বিদ্যুতের', 'वीज बिल', 'वीजपुरवठा', 'वीज कनेक्शन'],
+  lottery_prize: ['lottery', 'kbc', 'kaun banega', 'prize', 'jeeta', 'jeet gaye', 'inam', 'inaam', 'lucky draw', 'gift', 'इनाम', 'लॉटरी', 'केबीसी', 'லாட்டரி', 'பரிசு', 'কேবিসি', 'লটারি', 'পুরস্কার', 'বাম্পার', 'बक्षीस', 'बक्षिस', 'पारितोषिक'],
+  loan_app: ['loan app', 'instant loan', 'loan wale', 'contacts ko bhej', 'morph', 'harass', 'recovery agent', 'लोन ऐप', 'लोन', 'லோன் ஆப்', 'கடன் செயலி', 'கடன் ஆப்', 'লোন অ্যাপ', 'ঋণ অ্যাপ', 'লোন', 'லோன்', 'लोन अॅप', 'कर्ज अॅप', 'कर्ज'],
+  remote_access: ['anydesk', 'any desk', 'teamviewer', 'team viewer', 'quicksupport', 'quick support', 'screen share', 'screen sharing', 'app download karwaya', 'apk', 'एनीडेस्क', 'எனிடெஸ்க்', 'ஸ்கிரீன் ஷேர்', 'এনিডেস্ক', 'স্ক্রিন শেয়ার', 'स्क्रीन शेअर', 'टीमव्ह्यूअर'],
+  fake_job: ['job offer', 'registration fee', 'joining fee', 'naukri', 'job lagwa', 'work from home', 'नौकरी', 'रजिस्ट्रेशन फीस', 'வேலை வாய்ப்பு', 'பதிவு கட்டணம்', 'চাকরির অফার', 'চাকরি', 'রেজিস্ট্রেশন ফি', 'नोंदणी शुल्क', 'रजिस्ट्रेशन फी'],
+  sim_swap: ['sim band', 'sim swap', 'esim', 'e-sim', 'network chala gaya', 'no network', 'सिम बंद', 'सिम', 'சிம்', 'সিম', 'सिम'],
 };
 
-const LOST = ['kat gaye', 'kat gaya', 'kat gya', 'kat liye', 'katt gaye', 'debit', 'debited', 'deducted', 'chale gaye', 'chala gaya', 'nikal gaye', 'nikal liye', 'transfer kar diya', 'transfer kiya', 'bhej diye', 'bhej diya', 'de diye', 'de diya', 'pay kar diya', 'paid', 'lost', 'gone from my account', 'took my money', 'withdrawn', 'कट गए', 'कट गया', 'चले गए', 'भेज दिए', 'भेज दिया', 'निकल गए', 'ट्रांसफर कर दिया', 'दे दिए'];
-const ONGOING = ['abhi bhi', 'abhi call', 'call pe hai', 'line pe hai', 'call par hai', 'keh raha hai', 'bol raha hai', 'bol rahe hai', 'bol rahe hain', 'keh rahe', 'right now', 'still on the call', 'is on the call', 'is asking me', 'asking me to', 'ghar se bahar mat', 'don\'t leave', 'अभी भी', 'कॉल पर है', 'बोल रहा है', 'कह रहा है', 'बोल रहे हैं'];
+const LOST = ['kat gaye', 'kat gaya', 'kat gya', 'kat liye', 'katt gaye', 'debit', 'debited', 'deducted', 'chale gaye', 'chala gaya', 'nikal gaye', 'nikal liye', 'transfer kar diya', 'transfer kiya', 'bhej diye', 'bhej diya', 'de diye', 'de diya', 'pay kar diya', 'paid', 'lost', 'gone from my account', 'took my money', 'withdrawn', 'कट गए', 'कट गया', 'चले गए', 'भेज दिए', 'भेज दिया', 'निकल गए', 'ट्रांसफर कर दिया', 'दे दिए', 'அனுப்பிவிட்டேன்', 'பணம் போய்', 'போய்விட்டது', 'போயிடுச்சு', 'எடுத்துவிட்டார்', 'எடுத்துவிட்டனர்', 'எடுத்துட்டாங்க', 'கொடுத்துவிட்டேன்', 'கழிக்கப்பட்ட', 'இழந்தேன்', 'টাকা কেটে', 'কেটে নিয়েছে', 'পাঠিয়ে দিয়েছি', 'চলে গেছে', 'খোয়া গেছে', 'দিয়ে দিয়েছি', 'पैसे गेले', 'रुपये गेले', 'कापले', 'पाठवले आहेत', 'पाठवून दिले', 'काढून घेतले', 'दिले आहेत'];
+const ONGOING = ['abhi bhi', 'abhi call', 'call pe hai', 'line pe hai', 'call par hai', 'keh raha hai', 'bol raha hai', 'bol rahe hai', 'bol rahe hain', 'keh rahe', 'right now', 'still on the call', 'is on the call', 'is asking me', 'asking me to', 'ghar se bahar mat', 'don\'t leave', 'अभी भी', 'कॉल पर है', 'बोल रहा है', 'कह रहा है', 'बोल रहे हैं', 'இன்னும் அழைப்பில்', 'இப்போது அழைப்பில்', 'மிரட்டுகிறார்', 'மிரட்டுகின்றனர்', 'এখনও ফোনে', 'এখনো ফোনে', 'হুমকি দিচ্ছে', 'এখনও লাইনে', 'अजून कॉलवर', 'आत्ता कॉलवर', 'धमकी देत आहे', 'धमकावत आहे', 'धमकी देत आहेत'];
 const SAFE = ['real bank', 'branch visit', 'my friend', 'genuine', 'verified on official'];
 
 function norm(s) {
-  return ' ' + String(s || '').toLowerCase().replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966)).replace(/\s+/g, ' ') + ' ';
+  return ' ' + String(s || '').toLowerCase().replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966)).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09E6)).replace(/[௦-௯]/g, (d) => String(d.charCodeAt(0) - 0x0BE6)).replace(/\s+/g, ' ') + ' ';
 }
 
 function count(text, list) {
@@ -58,7 +58,7 @@ export function classify(rawText) {
   let type = 'general', top = 0;
   for (const [k, v] of Object.entries(scores)) if (v > top) { type = k; top = v; }
   // "have not paid", "paise nahi bheje", "कोई पैसा नहीं गया" must not count as a loss.
-  const negated = /(not|never|didn'?t|did not|haven'?t|have not)\s+(yet\s+)?(paid|sent|transferred|lost)\b|no money (was )?(taken|debited|lost|sent)|(paisa|paise|money|payment|rupay\w*|पैसा|पैसे)\s+(\S+\s+){0,2}(nahi|nahin|nhi|नहीं|नही)\s+(diya|diye|bheja|bheje|gaya|gaye|kata|kate|दिया|दिए|भेजा|भेजे|गया|गए|कटा|कटे)|कोई पैसा नहीं/.test(t);
+  const negated = /(not|never|didn'?t|did not|haven'?t|have not)\s+(yet\s+)?(paid|sent|transferred|lost)\b|no money (was )?(taken|debited|lost|sent)|(paisa|paise|money|payment|rupay\w*|पैसा|पैसे)\s+(\S+\s+){0,2}(nahi|nahin|nhi|नहीं|नही)\s+(diya|diye|bheja|bheje|gaya|gaye|kata|kate|दिया|दिए|भेजा|भेजे|गया|गए|कटा|कटे)|कोई पैसा नहीं|(দিইনি|দেইনি|পাঠাইনি|পাঠাইনি|কেটে নেয়নি|যায়নি)|(கொடுக்கவில்லை|அனுப்பவில்லை|இழக்கவில்லை|போகவில்லை|எடுக்கவில்லை)|(दिले|दिलेले|पाठवले|पाठवलेले|गेले|गेलेले|कापले)\s+नाही(त)?/.test(t);
   const lost = count(t, LOST).n > 0 && !(negated && count(t, LOST).n <= 1);
   const ongoing = count(t, ONGOING).n > 0;
   const safe = count(t, SAFE).n > 0;
@@ -75,7 +75,7 @@ export function classify(rawText) {
 const NUM_WORDS = { ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, che: 6, saat: 7, aath: 8, nau: 9, das: 10, bees: 20, pachees: 25, tees: 30, chalis: 40, pachas: 50, pachaas: 50, sau: 100,
   one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50,
   'एक': 1, 'दो': 2, 'तीन': 3, 'चार': 4, 'पांच': 5, 'पाँच': 5, 'छह': 6, 'सात': 7, 'आठ': 8, 'नौ': 9, 'दस': 10, 'बीस': 20, 'तीस': 30, 'पचास': 50 };
-const MULT = { hazaar: 1e3, hazar: 1e3, hajar: 1e3, thousand: 1e3, k: 1e3, lakh: 1e5, lac: 1e5, lakhs: 1e5, crore: 1e7, 'हज़ार': 1e3, 'हजार': 1e3, 'लाख': 1e5, 'करोड़': 1e7 };
+const MULT = { hazaar: 1e3, hazar: 1e3, hajar: 1e3, thousand: 1e3, k: 1e3, lakh: 1e5, lac: 1e5, lakhs: 1e5, crore: 1e7, 'ஆயிரம்': 1e3, 'லட்சம்': 1e5, 'হাজার': 1e3, 'লাখ': 1e5, 'লক্ষ': 1e5, 'हज़ार': 1e3, 'हजार': 1e3, 'लाख': 1e5, 'करोड़': 1e7 };
 
 function toNum(tok) {
   if (tok == null) return null;
@@ -91,10 +91,10 @@ export function extractFacts(rawText) {
   const firstValid = (re) => { for (const m of t.matchAll(re)) if (toNum(m[1]) != null) return m; return null; };
   // Several amounts can appear ("got Rs 200 first, then sent 45000"): keep the largest, which is almost always the loss.
   const amounts = [];
-  for (const m of t.matchAll(/(?<![a-zऀ-ॿ])(\d[\d,]*(?:\.\d+)?|[a-zऀ-ॿ]+)\s*(hazaar|hazar|hajar|thousand|lakhs?|lac|crore|k|हज़ार|हजार|लाख|करोड़)(?![a-z])/g)) {
+  for (const m of t.matchAll(/(?<![a-zऀ-ॿ])(\d[\d,]*(?:\.\d+)?|[a-zऀ-ॿ]+)\s*(hazaar|hazar|hajar|thousand|lakhs?|lac|crore|k|हज़ार|हजार|लाख|करोड़|ஆயிரம்|லட்சம்|হাজার|লাখ|লক্ষ)(?![a-z])/g)) {
     if (toNum(m[1]) != null) amounts.push(toNum(m[1]) * MULT[m[2]]);
   }
-  for (const m of t.matchAll(/(?:₹|rs\.?|inr|rupees?|rupaye|rupay|रुपये|रुपए)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]{2,}(?:\.\d+)?)\s*(?:₹|rs\.?|rupees?|rupaye|rupay|रुपये|रुपए)/g)) {
+  for (const m of t.matchAll(/(?:₹|rs\.?|inr|rupees?|rupaye|rupay|रुपये|रुपए|ரூபாய்|ரூ\.?|টাকা)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]{2,}(?:\.\d+)?)\s*(?:₹|rs\.?|rupees?|rupaye|rupay|रुपये|रुपए|रुपयांचे|रुपयाचे|रुपयां|ரூபாய்|ரூ|টাকা)/g)) {
     amounts.push(parseFloat((m[1] || m[2]).replace(/,/g, '')));
   }
   for (const m of t.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*l\b/g)) amounts.push(parseFloat(m[1].replace(/,/g, '')) * 1e5);
