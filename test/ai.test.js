@@ -131,3 +131,23 @@ test('retrieval: regional-language queries find the right scam chunks without th
   assert.ok(top('पोलीस असल्याचे सांगून व्हिडिओ कॉलवर अटक करण्याची धमकी दिली', 'digital_arrest').length > 0, 'Marathi digital arrest');
   assert.ok(top('bijli bill ka message aaya, connection kat jayega bola', 'electricity_bill').length > 0, 'Hinglish electricity');
 });
+
+test('stage can be downgraded only when the user clearly retracts the loss', async () => {
+  const { runTurn, isCorrection } = await import('../server/agent.js');
+  for (const s of ['galti se bola, paise nahi gaye', 'Sorry, paise nahi gaye', 'no money was taken', 'koi paisa nahi gaya', 'मैंने गलती से बोल दिया, पैसे नहीं गए', 'I made a mistake, nothing was debited']) assert.ok(isCorrection(s), s);
+  for (const s of ['paise kat gaye', 'UTR 412345678901', 'haan SBI se', 'mujhe ek call aaya']) assert.ok(!isCorrection(s), s);
+
+  const t1 = await runTurn({ text: 'Mere 38 hazaar kat gaye, SBI KYC wala call tha, OTP bata diya' });
+  assert.equal(t1.stage, 'money_lost');
+  assert.ok(t1.drafts);
+  // an unrelated follow-up stays sticky
+  const keep = await runTurn({ session: t1.session, text: 'haan SBI se' });
+  assert.equal(keep.stage, 'money_lost');
+  // clear retraction downgrades, clears the lost amount and drops the drafts
+  const t2 = await runTurn({ session: t1.session, text: 'galti se bol diya, koi paisa nahi gaya, sirf call aaya tha' });
+  assert.notEqual(t2.stage, 'money_lost');
+  assert.equal(t2.facts.amount, undefined);
+  assert.equal(t2.facts.amount_demanded, 38000);
+  assert.equal(t2.drafts, null);
+  assert.equal(t2.session.stage, t2.stage);
+});

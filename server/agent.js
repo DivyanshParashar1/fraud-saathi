@@ -129,6 +129,10 @@ function makeGuard(userText, chunks) {
   };
 }
 
+// Stage is sticky once money_lost, EXCEPT when the user clearly takes it back in this very turn ("galti se bola").
+const CORRECTION = /galti se (?:bol|kah|kaha|bata)|(?:sorry|oops)[,.!\s]+(?:paise|paisa|money|no money)\b.{0,20}(?:nahi|nahin|nhi|not|no)|no money (?:was |has been |got )?(?:taken|debited|lost|sent|gone)|koi pais\w* (?:nahi|nahin|nhi) (?:gaya|gaye|kata|kate)|(?:paise|paisa) (?:nahi|nahin|nhi) (?:gaye|gaya|kate|kata)|nothing (?:was |got )?(?:debited|deducted|taken)|(?:i )?(?:made|did) (?:a )?mistake.{0,40}(?:nothing|no money|not debited|nahi)|(?:मैंने |मैने )?गलती से|पैसे नहीं (?:गए|गये|कटे)|कोई पैसा नहीं (?:गया|कटा)/i;
+export const isCorrection = (text) => CORRECTION.test(DEV(text).toLowerCase());
+
 const FACT_KEYS = ['amount', 'amount_demanded', 'minutes_ago', 'bank_name', 'payment_method', 'transaction_id', 'suspect_phone', 'suspect_upi', 'suspect_link_or_app', 'platform', 'victim_name', 'victim_city'];
 
 function cleanFacts(f = {}) {
@@ -170,6 +174,8 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
     const prevUser = history.filter((h) => h.role === 'user').slice(-1).map((h) => h.content);
     hint.stage = [safeText, [...prevUser, safeText].join(' \n ')].map((x) => classify(x).stage).find((x) => x !== 'unknown') || session.stage || hint.stage;
   }
+  const corrected = (session.stage === 'money_lost' || hint.stage === 'money_lost') && isCorrection(safeText);
+  if (corrected) { const s = classify(safeText).stage; hint.stage = s === 'money_lost' || s === 'unknown' ? 'no_loss_yet' : s; }
   const ruleFacts = extractFacts(safeText);
   // An amount the scammer is *demanding* is not an amount lost; only keep it once money has actually left.
   if (hint.stage !== 'money_lost' && session.stage !== 'money_lost') { if (ruleFacts.amount) ruleFacts.amount_demanded = ruleFacts.amount; delete ruleFacts.amount; }
@@ -196,7 +202,8 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
       if (hint.verdict === 'scam' && verdict === 'not_scam') verdict = 'likely_scam';
       scamType = SCAM_TYPES[out.scam_type] ? out.scam_type : hint.scam_type;
       stage = STAGES.includes(out.stage) ? out.stage : hint.stage;
-      if (session.stage === 'money_lost') stage = 'money_lost'; // sticky
+      if (corrected && stage === 'money_lost') stage = hint.stage;
+      else if (session.stage === 'money_lost') stage = 'money_lost'; // sticky
       confidence = Math.max(0, Math.min(1, Number(out.confidence) || hint.confidence));
       const llmFacts = cleanFacts(out.facts);
       // Identifiers must come from the user's own words, never from the model.
@@ -217,7 +224,7 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
   }
 
   if (mode === 'rules') {
-    verdict = hint.verdict; scamType = hint.scam_type; stage = session.stage === 'money_lost' ? 'money_lost' : hint.stage; confidence = hint.confidence;
+    verdict = hint.verdict; scamType = hint.scam_type; stage = session.stage === 'money_lost' && !corrected ? 'money_lost' : hint.stage; confidence = hint.confidence;
     const followUp = Boolean(session.stage) && session.stage === stage && stage !== 'unknown';
     const fb = fallbackTurn({ lang, verdict, scamType, stage, missing: missingFacts(facts, stage), redacted: flagged, followUp });
     reply = fb.reply; nextQ = fb.next_question; plan = fb.plan; redFlags = hint.signals; summaryEn = '';
@@ -226,6 +233,8 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
     reply = fallbackTurn({ lang, verdict, scamType, stage, missing: missingFacts(facts, stage), redacted: flagged }).reply;
   }
 
+  // A retracted loss: the amount is no longer "lost", at most something that was demanded.
+  if (corrected && stage !== 'money_lost' && facts.amount) { facts = { ...facts, amount_demanded: facts.amount_demanded ?? facts.amount }; delete facts.amount; }
   if (stage === 'money_lost' && facts.amount_demanded && !facts.amount) facts.amount = facts.amount_demanded;
   // Safety overlay: the 1930 step is never skipped when money is or may be at stake.
   const { t } = pack(lang);
