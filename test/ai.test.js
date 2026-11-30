@@ -28,7 +28,7 @@ test('runTurn exposes llm meta and treats finish=length as a failure', async () 
   let f = await fakeLLM((b, res) => ok(res, turn()), { LLM_FALLBACK_MODEL: '' });
   let out = await runTurn({ text: 'OTP diya, 38000 kat gaye' });
   f.close();
-  assert.equal(out.mode, 'llm');
+  assert.equal(out.mode, 'llm', out.llm_error);
   assert.equal(out.llm.reasoning_tokens, 7);
   assert.equal(out.llm.completion_tokens, 120);
   assert.equal(out.llm.finish, 'stop');
@@ -98,4 +98,24 @@ test('guard keeps a time limit that a retrieved chunk states', async () => {
   const out = await runTurn({ text: 'OTP diya, 38000 kat gaye' });
   f.close();
   assert.ok(out.reply.includes(hit[0]), out.reply);
+});
+
+test('system prompt does not anchor on a single-keyword rule hint', async () => {
+  const { systemPrompt } = await import('../server/agent.js');
+  const { classify } = await import('../server/rules.js');
+  const weak = classify('mere bank se police ka message aaya');
+  const p = systemPrompt('hi-en', [], weak);
+  assert.match(p, /weak signal/);
+  assert.match(p, /often false positive/);
+  assert.ok(!/verdict=(scam|likely_scam)/.test(p), 'weak hint must not pass a verdict');
+  const strong = classify('police ne video call kiya aur digital arrest bola, abhi call pe hai, 50000 bhej diye');
+  assert.match(systemPrompt('hi-en', [], strong), /verdict=scam, scam_type=digital_arrest/);
+});
+
+test('hint stage follows the current turn, not turn 1', async () => {
+  const { runTurn } = await import('../server/agent.js');
+  const t1 = await runTurn({ text: 'Police video call pe bol raha hai arrest karenge, abhi bhi call pe hai' });
+  assert.equal(t1.stage, 'ongoing');
+  const t2 = await runTurn({ session: t1.session, text: 'maine police ka call kaat diya, paisa nahi diya, ye scam tha' });
+  assert.notEqual(t2.stage, 'ongoing');
 });

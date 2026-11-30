@@ -47,7 +47,15 @@ export const TURN_SCHEMA = {
   additionalProperties: false,
 };
 
-function systemPrompt(langCode, chunks, hint) {
+// A single keyword ("police", "KYC") is often a false positive, so the model only sees verdict/type when the rules
+// are strong (>= 2 signals, or one signal plus a loss/ongoing cue); otherwise it gets the keywords as a weak hint.
+export function hintLine(hint) {
+  const strong = hint.verdict === 'scam' || hint.stage === 'money_lost';
+  if (strong) return `Rule-based hint (may be wrong; you decide): verdict=${hint.verdict}, scam_type=${hint.scam_type}, stage=${hint.stage}, signals=${JSON.stringify(hint.signals)}.`;
+  return `Rule-based hint: weak signal: ${hint.signals.length ? hint.signals.join(', ') : 'none'} (often false positive; decide from the full text, do not anchor on this).`;
+}
+
+export function systemPrompt(langCode, chunks, hint) {
   const kb = chunks.map((c) => `[${c.id}] ${c.title}\n${c.text}\n(source: ${c.source_title || c.source_url})`).join('\n\n');
   const types = Object.entries(SCAM_TYPES).map(([k, v]) => `${k}: ${v}`).join('\n');
   return `You are Fraud Saathi, a calm voice helper for people in India who think they are being scammed or have just lost money to a cyber fraud. Users are often elderly, panicking, and speak Hindi, Hinglish or another Indian language.
@@ -67,7 +75,7 @@ Hard rules:
 - Only mention phone numbers, websites, laws, time limits or amounts that appear in the KNOWLEDGE or in the user's own words. If you don't know, say so instead of guessing.
 - Do not promise the money will come back.
 
-Rule-based hint (may be wrong; you decide): verdict=${hint.verdict}, scam_type=${hint.scam_type}, stage=${hint.stage}, signals=${JSON.stringify(hint.signals)}.
+${hintLine(hint)}
 
 SCAM TYPES:
 ${types}
@@ -156,6 +164,12 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
   if (!LANGS[givenLang] && session.lang && session.lang !== lang && words < 8) lang = session.lang;
   const allUser = [...history.filter((h) => h.role === 'user').map((h) => h.content), safeText].join(' \n ');
   const hint = classify(allUser);
+  // Verdict/type come from the whole conversation, but the stage reflects NOW: the current turn alone, then the
+  // previous user turn plus this one, and only then whatever the session had.
+  if (history.length) {
+    const prevUser = history.filter((h) => h.role === 'user').slice(-1).map((h) => h.content);
+    hint.stage = [safeText, [...prevUser, safeText].join(' \n ')].map((x) => classify(x).stage).find((x) => x !== 'unknown') || session.stage || hint.stage;
+  }
   const ruleFacts = extractFacts(safeText);
   // An amount the scammer is *demanding* is not an amount lost; only keep it once money has actually left.
   if (hint.stage !== 'money_lost' && session.stage !== 'money_lost') { if (ruleFacts.amount) ruleFacts.amount_demanded = ruleFacts.amount; delete ruleFacts.amount; }
