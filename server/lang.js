@@ -32,7 +32,7 @@ const HINGLISH = new Set(('hai hain tha thi the nahi nahin kya kyu kyun kaise ka
   'lakh bhai ji wala wali bata batao bataya phone pe par se ko ka ki ke ne aur bhi toh ho hoga hogi kuch sab jaldi madad ' +
   'ghabra ghabraiye pehle minute ghante kal aaj dhokha bank mein main band khata naam').split(' '));
 
-const MARATHI_HINTS = /(आहे|नाही|माझ्या|मला|झाले|केले|आणि|पैसे गेले|सांगितले)/;
+const MARATHI_HINTS = /(आहे|आहेत|नाही|नाहीत|माझ्या|माझे|मला|झाले|केले|आणि|पैसे गेले|गेले|सांगितला|सांगितले|करायला|काय करावे|खात्यातून|तुमच्या|करू नका|नका)/;
 
 export function detectLanguage(text = '') {
   const t = String(text);

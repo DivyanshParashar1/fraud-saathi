@@ -51,3 +51,32 @@ test('Marathi: ongoing threat and negated loss', () => {
   assert.notEqual(n.stage, 'money_lost');
   assert.ok(POS.includes(n.verdict));
 });
+
+import { pack, fallbackTurn } from '../server/templates.js';
+import { detectLanguage } from '../server/lang.js';
+
+test('Tamil, Bengali and Marathi template packs mirror the English keys', () => {
+  const en = pack('en-IN');
+  for (const l of ['ta-IN', 'bn-IN', 'mr-IN']) {
+    const p = pack(l);
+    assert.equal(p.lang, l);
+    assert.deepEqual(Object.keys(p.t), Object.keys(en.t));
+    assert.deepEqual(Object.keys(p.t.q), Object.keys(en.t.q));
+    assert.deepEqual(Object.keys(p.t.plan), Object.keys(en.t.plan));
+    assert.deepEqual(Object.keys(p.labels), Object.keys(en.labels));
+    assert.match(p.t.plan.call1930, /1930/);
+    assert.match(p.t.plan.call1930, /cybercrime\.gov\.in/);
+    assert.match(p.t.plan.escalate, /cms\.rbi\.org\.in/);
+    const r = fallbackTurn({ lang: l, verdict: 'scam', scamType: 'kyc_otp', stage: 'money_lost', missing: ['amount'] });
+    assert.match(r.reply, /1930/);
+    assert.equal(detectLanguage(r.reply), l);
+    assert.equal(r.lang_used, l);
+    assert.ok(r.next_question);
+  }
+});
+
+test('Hindi replies are not mistaken for Marathi', () => {
+  const r = fallbackTurn({ lang: 'hi-IN', verdict: 'scam', scamType: 'kyc_otp', stage: 'money_lost', missing: [] });
+  assert.equal(detectLanguage(r.reply), 'hi-IN');
+  assert.equal(detectLanguage('मला काय करावे, माझ्या खात्यातून पैसे गेले'), 'mr-IN');
+});
