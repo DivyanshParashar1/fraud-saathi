@@ -35,7 +35,8 @@ a { color: inherit; }
 .brand h1 { margin: 0; font-size: 1.35rem; letter-spacing: -.01em; }
 .brand p { margin: 2px 0 0; font-size: .85rem; opacity: .8; }
 .status { display: flex; gap: 6px; flex-wrap: wrap; }
-.pill { font-size: .72rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); white-space: nowrap; }
+.voice-line { font-size: .82rem; opacity: .9; }
+.pill { font-size: .82rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); white-space: nowrap; }
 .pill.live { background: rgba(122, 210, 150, .25); }
 .pill.live::before { content: "● "; color: #7ad296; }
 .pill.fallback::before { content: "○ "; }

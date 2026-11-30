@@ -2,6 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const state = { session: {}, status: null, lastTurn: null, recorder: null, recognizer: null, audio: null, clockTimer: null, incidentAt: null, tab: 'complaint', busy: false, lastLang: null };
 
+  const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
   const DEMOS = {
     arrest: 'Video call pe ek aadmi police ki uniform mein hai, bol raha hai main digital arrest mein hoon, mere naam pe parcel mein drugs mile hain. Keh raha hai ghar se bahar mat jao aur verification ke liye 2 lakh RBI account mein bhejo. Woh abhi bhi call pe hai.',
     kyc: 'Ek aadmi ne phone kiya bola SBI se hoon, KYC update nahi kiya to account band ho jayega. Maine OTP bata diya aur mere 38 hazaar kat gaye, abhi 10 minute pehle. Number tha 9876501234.',
@@ -18,12 +19,16 @@
     try {
       const s = await (await fetch('/api/status')).json();
       state.status = s;
+      const live = !!s.auto_language;
+      $('voiceLine').textContent = live ? 'Voice: on' : 'Voice AI: key not set — using phone\'s voice';
+      $('voiceLine').className = `voice-line ${live ? 'on' : 'off'}`;
+      if (DEBUG) document.querySelectorAll('.debug-only').forEach((el) => (el.hidden = false));
       setPill('pill-stt', s.stt.startsWith('gnani') ? 'STT: Gnani Prisma v3' : 'STT: browser', s.stt.startsWith('gnani'));
       setPill('pill-llm', s.llm.includes('rules') ? 'Decider: rules (no key)' : `Decider: ${s.llm.split('/').pop()}`, !s.llm.includes('rules'));
       setPill('pill-tts', s.tts.startsWith('browser') ? 'TTS: browser' : 'TTS: Gnani Timbre', !s.tts.startsWith('browser'));
       $('fallbackLang').hidden = s.auto_language;
       if (!s.auto_language && !getRecognizer()) $('micLabel').innerHTML = 'Mic needs a Gnani key or Chrome<br><small>Type below, or try a demo</small>';
-    } catch { setPill('pill-stt', 'Server offline', false); }
+    } catch { setPill('pill-stt', 'Server offline', false); $('voiceLine').textContent = 'Server offline'; }
   }
   function setPill(id, text, live) { const el = $(id); el.textContent = text; el.className = `pill ${live ? 'live' : 'fallback'}`; }
 
