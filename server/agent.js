@@ -152,7 +152,7 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
   const guard = makeGuard(allUser, chunks);
 
   let verdict, scamType, stage, confidence, reply, nextQ, plan, redFlags, summaryEn;
-  let mode = 'rules'; let llmError = null;
+  let mode = 'rules'; let llmError = null; let llm = null;
   if (hasLLM()) {
     try {
       const messages = [
@@ -161,6 +161,7 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
         { role: 'user', content: `${safeText}\n\n[Known facts so far: ${JSON.stringify(facts)}]` },
       ];
       const res = await chat(messages, { schema: TURN_SCHEMA });
+      llm = res.meta;
       const out = parseJSON(res.content);
       if (!out || !VERDICTS.includes(out.verdict) || typeof out.reply !== 'string') throw new Error('LLM returned unusable JSON');
       verdict = out.verdict;
@@ -218,7 +219,7 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
 
   const newHistory = [...history, { role: 'user', content: safeText }, { role: 'assistant', content: [reply, nextQ].filter(Boolean).join(' ') }].slice(-12);
   return {
-    mode, llm_error: llmError, lang, lang_name: langName(lang),
+    mode, llm_error: llmError, llm, lang, lang_name: langName(lang),
     verdict, scam_type: scamType, scam_label: SCAM_TYPES[scamType], confidence, stage,
     red_flags: redFlags, reply, next_question: nextQ, speak: [reply, nextQ].filter(Boolean).join(' '),
     plan, sources, facts, missing, drafts, redacted: flagged,

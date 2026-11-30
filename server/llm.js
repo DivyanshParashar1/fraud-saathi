@@ -25,8 +25,11 @@ async function callModel(model, messages, { schema, temperature, maxTokens }) {
   const isOR = LLM_BASE() === OPENROUTER;
   const base = { model, messages, temperature, max_tokens: maxTokens };
   // Voice needs speed: keep thinking short. OpenRouter's unified `reasoning` field; dropped automatically if rejected.
-  const effort = process.env.LLM_REASONING ?? 'low';
+  // Probed on gemini-3.7-flash: 'off' sends no field, which leaves default thinking ON (~500 reasoning tokens, 13 s);
+  // 'minimal' and 'low' both use 0 reasoning tokens (~8-9 s, dominated by ~650 output tokens).
+  const effort = process.env.LLM_REASONING ?? 'minimal';
   const extras = isOR ? { ...(effort && effort !== 'off' ? { reasoning: { effort } } : {}), provider: { require_parameters: true, sort: 'latency' } } : {};
+  const t0 = Date.now();
   const attempts = [];
   if (schema) attempts.push({ ...base, ...extras, response_format: { type: 'json_schema', json_schema: { name: 'fraud_saathi_turn', strict: true, schema } } });
   attempts.push({ ...base, response_format: { type: 'json_object' } });
@@ -39,7 +42,12 @@ async function callModel(model, messages, { schema, temperature, maxTokens }) {
     const json = await res.json().catch(() => ({}));
     if (res.ok && json?.choices?.[0]) {
       const msg = json.choices[0].message || {};
-      return { content: msg.content || '', finish: json.choices[0].finish_reason, usage: json.usage, model: json.model || model };
+      const u = json.usage || {};
+      // Cut off by the token limit => the JSON is truncated; treat as a failure so the caller falls back.
+      if (json.choices[0].finish_reason === 'length') { lastErr = new LLMError('LLM output truncated (finish=length)', 502, json); break; }
+      // meta is safe to expose (no secrets): lets eval/UI read model, latency and whether thinking ate the token budget.
+      return { content: msg.content || '', finish: json.choices[0].finish_reason, usage: u, model: json.model || model,
+        meta: { model: json.model || model, finish: json.choices[0].finish_reason, ms: Date.now() - t0, reasoning_tokens: u.completion_tokens_details?.reasoning_tokens ?? 0, completion_tokens: u.completion_tokens ?? null } };
     }
     lastErr = new LLMError(json?.error?.message || json?.message || `LLM HTTP ${res.status}`, res.status, json);
     if (res.status !== 400 && res.status !== 422 && res.status !== 404) break; // only retry other shapes on request-shape errors
@@ -48,7 +56,7 @@ async function callModel(model, messages, { schema, temperature, maxTokens }) {
 }
 
 // Primary model first; on timeout, outage or rate limit, one retry on the faster fallback model.
-export async function chat(messages, { schema, temperature = 0.2, maxTokens = 1400 } = {}) {
+export async function chat(messages, { schema, temperature = 0.2, maxTokens = 2000 } = {}) {
   if (!LLM_KEY()) throw new LLMError('LLM key not set', 401);
   const opts = { schema, temperature, maxTokens };
   try {

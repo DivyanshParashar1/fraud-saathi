@@ -9,7 +9,7 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-google/gemini-3.7-flash}
       LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-google/gemini-3.1-flash-lite}
-      LLM_REASONING: ${LLM_REASONING:-low}
+      LLM_REASONING: ${LLM_REASONING:-minimal}
       LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-20000}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
