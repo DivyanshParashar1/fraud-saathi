@@ -90,12 +90,25 @@ const DEV = (s) => String(s || '').replace(/[०-९]/g, (d) => String(d.charCod
 const digitsIn = (s) => (DEV(s).match(/\d[\d\s-]{2,}\d|\d{3,}/g) || []).map((n) => n.replace(/\D/g, ''));
 const SAFE_HOSTS = ['cybercrime.gov.in', 'sancharsaathi.gov.in', 'cms.rbi.org.in', 'rbi.org.in', 'sachet.rbi.org.in', 'npci.org.in', 'cert-in.org.in', 'mha.gov.in', 'pib.gov.in'];
 
+// Legal citations and time/recovery promises the model must not invent. A phrase is allowed only if the very same
+// phrase appears in a retrieved chunk (normalised compare), e.g. the RBI "within 3 working days" liability rule.
+const CLAIM_RES = [
+  /\bsection\s*\d+[a-z]?/gi, /\bit\s+act\b/gi, /\binformation\s+technology\s+act\b/gi,
+  /\bwithin\s+\d+\s*(?:hours?|hrs?|days?|working\s+days?|business\s+days?)\b/gi,
+  /\bwill\s+be\s+(?:returned|refunded|recovered)\b/gi, /\bguarantee[ds]?\b/gi,
+  /\bpaise\s+wapas\s+(?:mil|aa)\s*\w*/gi, /\bwapas\s+mil\s+jaa?y?enge\b/gi,
+  /धारा\s*\d+/g, /वापस\s+मिल\s+(?:जाएंगे|जायेंगे|जाएगा|जायेगा)/g, /\d+\s*(?:घंटे|घण्टे|दिन)\s*(?:में|के\s+अंदर)/g, /घंटे\s+में/g,
+];
+const norm = (s) => DEV(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 // Guard on everything the LLM says: drop any sentence with a phone-like number the USER didn't say and the
 // knowledge base doesn't contain, or with a website/email that isn't an official domain from the KB.
 function makeGuard(userText, chunks) {
   const known = new Set([...ALLOWED_NUMBERS, ...chunks.flatMap((c) => digitsIn(c.text)), ...digitsIn(userText)]);
   const hosts = new Set([...SAFE_HOSTS, ...chunks.map((c) => { try { return new URL(c.source_url).hostname.replace(/^www\./, ''); } catch { return null; } }).filter(Boolean)]);
   const hostOk = (h) => { h = h.toLowerCase().replace(/^www\./, ''); return [...hosts].some((k) => h === k || h.endsWith(`.${k}`)); };
+  const kbNorm = chunks.map((c) => norm(c.text)).join(' | ');
+  const claimOk = (sent) => CLAIM_RES.every((re) => (sent.match(re) || []).every((m) => kbNorm.includes(norm(m))));
   return (text) => {
     if (!text) return '';
     return String(text).split(/(?<=[.!?।])\s+/).filter((sent) => {
@@ -103,7 +116,7 @@ function makeGuard(userText, chunks) {
       const urls = DEV(sent).match(/\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:in|com|org|net|co|ly|io|info|xyz|me|app|gov)\b/gi) || [];
       const urlsOk = urls.every((u) => hostOk(u.replace(/^https?:\/\//i, '')));
       const emailOk = !/[\w.+-]+@[\w-]+\.[\w.]+/.test(sent) || /@(rbi\.org\.in|gov\.in|nic\.in)/i.test(sent);
-      return numsOk && urlsOk && emailOk;
+      return numsOk && urlsOk && emailOk && claimOk(sent);
     }).join(' ').trim();
   };
 }

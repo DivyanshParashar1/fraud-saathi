@@ -74,3 +74,28 @@ test('request-shape retries respect the deadline', async () => {
   assert.equal(out.mode, 'rules');
   assert.ok(Date.now() - t0 < 3600, `took ${Date.now() - t0}ms`);
 });
+
+test('guard drops invented legal citations and recovery promises, keeps ones from the KB', async () => {
+  const { runTurn } = await import('../server/agent.js');
+  const bad = 'Aapko Section 66D ke tahat protection milega. Paise 24 hours mein wapas aa jayenge. Your money will be refunded. We guarantee recovery. IT Act lagega. धारा 420 लगेगी. पैसे वापस मिल जाएंगे. Bank ko turant call kariye.';
+  const f = await fakeLLM((b, res) => ok(res, turn({ reply: bad, plan: [{ step: 'Money will be recovered within 5 days.', source_id: null }, { step: 'Call 1930 now.', source_id: null }] })), { LLM_FALLBACK_MODEL: '' });
+  const out = await runTurn({ text: 'OTP diya, 38000 kat gaye' });
+  f.close();
+  assert.equal(out.mode, 'llm');
+  const all = JSON.stringify({ r: out.reply, p: out.plan });
+  assert.ok(!/Section 66D|IT Act|guarantee|will be refunded|will be recovered|धारा|वापस मिल|within 5 days/i.test(all), all);
+  assert.match(out.reply, /Bank ko turant call/);
+  assert.match(out.reply, /1930/);
+});
+
+test('guard keeps a time limit that a retrieved chunk states', async () => {
+  const { getChunk, retrieve } = await import('../server/rag.js');
+  const chunks = retrieve({ text: 'otp diya 38000 kat gaye', scamType: 'kyc_otp', stage: 'money_lost', k: 8 });
+  const hit = chunks.map((c) => c.text.match(/within\s+\d+\s*(?:working\s+)?days?/i)).find(Boolean);
+  assert.ok(hit, 'KB should contain a "within N days" rule for money_lost');
+  const f = await fakeLLM((b, res) => ok(res, turn({ reply: `Bank ko batayiye ${hit[0]} liability limited hoti hai.` })), { LLM_FALLBACK_MODEL: '' });
+  const { runTurn } = await import('../server/agent.js');
+  const out = await runTurn({ text: 'OTP diya, 38000 kat gaye' });
+  f.close();
+  assert.ok(out.reply.includes(hit[0]), out.reply);
+});
