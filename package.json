@@ -1,0 +1,14 @@
+{
+  "name": "fraud-saathi",
+  "version": "0.1.0",
+  "description": "Voice-first first aid for cyber fraud victims in India. Speak in any Indian language; get a scam verdict, next steps and ready complaint drafts.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch --env-file-if-exists=.env server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT"
+}
