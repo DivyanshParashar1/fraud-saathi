@@ -41,3 +41,36 @@ test('runTurn exposes llm meta and treats finish=length as a failure', async () 
   assert.equal(out.mode, 'rules');
   assert.match(out.llm_error, /truncated/);
 });
+
+test('one latency budget spans primary and fallback', async () => {
+  const { runTurn } = await import('../server/agent.js');
+  // primary hangs, fallback answers: primary is capped to leave room for the fallback
+  let f = await fakeLLM((b, res) => { if (b.model === 'slow/primary') return; ok(res, turn()); }, { LLM_MODEL: 'slow/primary', LLM_FALLBACK_MODEL: 'fast/fb', LLM_BUDGET_MS: '6000' });
+  let t0 = Date.now();
+  let out = await runTurn({ text: 'OTP diya, 38000 kat gaye' });
+  f.close();
+  assert.equal(out.mode, 'llm');
+  assert.equal(out.llm.model, 'fast/fb');
+  assert.ok(Date.now() - t0 < 6500, `took ${Date.now() - t0}ms`);
+
+  // both hang: whole turn stays within the budget, then rules answer
+  f = await fakeLLM(() => {}, { LLM_MODEL: 'slow/a', LLM_FALLBACK_MODEL: 'slow/b', LLM_BUDGET_MS: '4000' });
+  t0 = Date.now();
+  out = await runTurn({ text: 'OTP diya, 38000 kat gaye' });
+  f.close();
+  const took = Date.now() - t0;
+  assert.equal(out.mode, 'rules');
+  assert.ok(took < 4600, `took ${took}ms, expected within the 4000ms budget`);
+  assert.equal(out.stage, 'money_lost');
+});
+
+test('request-shape retries respect the deadline', async () => {
+  const { runTurn } = await import('../server/agent.js');
+  // every shape is rejected with 400 after a 1.5 s delay; 3 shapes would take 4.5 s but the budget is 3 s
+  const f = await fakeLLM((b, res) => setTimeout(() => { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end('{"error":{"message":"bad shape"}}'); }, 1500), { LLM_FALLBACK_MODEL: '', LLM_BUDGET_MS: '3000' });
+  const t0 = Date.now();
+  const out = await runTurn({ text: 'OTP diya, 38000 kat gaye' });
+  f.close();
+  assert.equal(out.mode, 'rules');
+  assert.ok(Date.now() - t0 < 3600, `took ${Date.now() - t0}ms`);
+});

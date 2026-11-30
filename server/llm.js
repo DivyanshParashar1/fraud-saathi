@@ -6,8 +6,12 @@ const real = (v) => (v && !/^(your[-_]|changeme|xxx|<)/i.test(v.trim()) ? v.trim
 const OPENROUTER = 'https://openrouter.ai/api';
 const LLM_BASE = () => process.env.LLM_BASE_URL || OPENROUTER;
 const LLM_KEY = () => real(process.env.LLM_API_KEY) || real(process.env.OPENROUTER_API_KEY);
-const LLM_MODEL = () => process.env.LLM_MODEL || 'google/gemini-3.7-flash';
-const LLM_FALLBACK = () => process.env.LLM_FALLBACK_MODEL ?? 'google/gemini-3.1-flash-lite';
+// Probed: 3.1-flash-lite answers in ~3.5 s, 3.7-flash in ~9 s for the same turn, so lite is primary to fit the budget.
+const LLM_MODEL = () => process.env.LLM_MODEL || 'google/gemini-3.1-flash-lite';
+const LLM_FALLBACK = () => process.env.LLM_FALLBACK_MODEL ?? 'google/gemini-3.7-flash';
+// One latency budget for the whole turn (primary + fallback + request-shape retries). LLM_TIMEOUT_MS is a legacy alias.
+const BUDGET_MS = () => Number(process.env.LLM_BUDGET_MS || process.env.LLM_TIMEOUT_MS) || 10000;
+const MIN_FALLBACK_MS = 2500;
 export const llmModel = () => LLM_MODEL();
 export const hasLLM = () => Boolean(LLM_KEY());
 
@@ -15,13 +19,9 @@ class LLMError extends Error {
   constructor(msg, status, body) { super(msg); this.status = status; this.body = body; }
 }
 
-async function withTimeout(promise, ms, label) {
-  let t;
-  const timeout = new Promise((_, rej) => { t = setTimeout(() => rej(new LLMError(`${label} timed out after ${ms}ms`, 504)), ms); });
-  try { return await Promise.race([promise, timeout]); } finally { clearTimeout(t); }
-}
 
-async function callModel(model, messages, { schema, temperature, maxTokens }) {
+// deadline: absolute epoch ms; every attempt (including request-shape retries) gets only what is left.
+async function callModel(model, messages, { schema, temperature, maxTokens }, deadline) {
   const isOR = LLM_BASE() === OPENROUTER;
   const base = { model, messages, temperature, max_tokens: maxTokens };
   // Voice needs speed: keep thinking short. OpenRouter's unified `reasoning` field; dropped automatically if rejected.
@@ -38,8 +38,15 @@ async function callModel(model, messages, { schema, temperature, maxTokens }) {
   for (const body of attempts) {
     const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${LLM_KEY()}` };
     if (isOR) { headers['HTTP-Referer'] = process.env.APP_URL || 'https://github.com/fraud-saathi'; headers['X-Title'] = 'Fraud Saathi'; }
-    const res = await withTimeout(fetch(`${LLM_BASE()}/v1/chat/completions`, { method: 'POST', headers, body: JSON.stringify(body) }), Number(process.env.LLM_TIMEOUT_MS || 20000), 'LLM');
-    const json = await res.json().catch(() => ({}));
+    const left = deadline - Date.now();
+    if (left <= 0) { lastErr = lastErr || new LLMError('LLM budget exhausted', 504); break; }
+    let res, json;
+    try {
+      // The signal covers the body read too, so a stalled stream cannot outlive the deadline.
+      const signal = AbortSignal.timeout(left);
+      res = await fetch(`${LLM_BASE()}/v1/chat/completions`, { method: 'POST', headers, body: JSON.stringify(body), signal });
+      json = await res.json().catch((e) => { if (signal.aborted) throw e; return {}; });
+    } catch (e) { throw new LLMError(`LLM timed out (${left}ms left of budget)`, 504); }
     if (res.ok && json?.choices?.[0]) {
       const msg = json.choices[0].message || {};
       const u = json.usage || {};
@@ -55,15 +62,18 @@ async function callModel(model, messages, { schema, temperature, maxTokens }) {
   throw lastErr;
 }
 
-// Primary model first; on timeout, outage or rate limit, one retry on the faster fallback model.
+// Primary model first; on timeout, outage or rate limit, one retry on the faster fallback model. The primary is
+// capped so that MIN_FALLBACK_MS is left for the fallback; the fallback only gets what remains of the budget.
 export async function chat(messages, { schema, temperature = 0.2, maxTokens = 2000 } = {}) {
   if (!LLM_KEY()) throw new LLMError('LLM key not set', 401);
   const opts = { schema, temperature, maxTokens };
+  const start = Date.now(); const end = start + BUDGET_MS();
+  const fb = LLM_FALLBACK();
+  const hasFb = fb && fb !== LLM_MODEL();
   try {
-    return await callModel(LLM_MODEL(), messages, opts);
+    return await callModel(LLM_MODEL(), messages, opts, hasFb ? Math.max(start + MIN_FALLBACK_MS, end - MIN_FALLBACK_MS) : end);
   } catch (e) {
-    const fb = LLM_FALLBACK();
-    if (!fb || fb === LLM_MODEL() || e.status === 401 || e.status === 402) throw e;
-    return callModel(fb, messages, opts);
+    if (!hasFb || e.status === 401 || e.status === 402 || end - Date.now() < MIN_FALLBACK_MS - 100) throw e; // 100 ms slack: the primary's own cap lands just under the minimum
+    return callModel(fb, messages, opts, end);
   }
 }
