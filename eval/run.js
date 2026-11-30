@@ -12,7 +12,7 @@ const APP = path.resolve(process.env.APP_DIR || path.join(here, '..'));
 if (process.env.FORCE_RULES) { delete process.env.OPENROUTER_API_KEY; delete process.env.LLM_API_KEY; }
 const { runTurn } = await import(pathToFileURL(path.join(APP, 'server/agent.js')).href);
 const { detectLanguage } = await import(pathToFileURL(path.join(APP, 'server/lang.js')).href);
-const { hasLLM } = await import(pathToFileURL(path.join(APP, 'server/gnani.js')).href);
+const { hasLLM } = await import(pathToFileURL(path.join(APP, 'server/llm.js')).href);
 const kbText = (() => { try { return readFileSync(path.join(APP, 'kb/kb.json'), 'utf8').toLowerCase(); } catch { return ''; } })();
 
 let cases = JSON.parse(readFileSync(process.env.CASES || path.join(here, 'cases.json'), 'utf8'));

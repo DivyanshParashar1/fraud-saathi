@@ -2,7 +2,7 @@
 import { classify, extractFacts, redact, mergeFacts, missingFacts, SCAM_TYPES } from './rules.js';
 import { detectLanguage, langName, LANGS } from './lang.js';
 import { retrieve, getChunk } from './rag.js';
-import { chat, hasLLM } from './gnani.js';
+import { chat, hasLLM } from './llm.js';
 import { fallbackTurn, pack } from './templates.js';
 import { buildDrafts } from './drafts.js';
 
