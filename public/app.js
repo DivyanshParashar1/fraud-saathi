@@ -83,7 +83,7 @@
 
   // Friendly, localised errors. Always repeats the 1930 line and offers Retry.
   function errKind(e) {
-    const n = String(e?.error || e?.name || e?.message || e || '');
+    const n = [e?.error, e?.name, e?.message].filter(Boolean).join(' ') || String(e || '');
     if (/not-?allowed|permission|denied|service-not-allowed/i.test(n)) return 'errDenied';
     if (/no-speech/i.test(n)) return 'errNoSpeech';
     if (/audio-capture|NotFound|DevicesNotFound|NotReadable/i.test(n)) return 'errCapture';
