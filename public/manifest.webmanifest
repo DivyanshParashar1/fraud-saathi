@@ -1,0 +1,14 @@
+{
+  "name": "Fraud Saathi",
+  "short_name": "Fraud Saathi",
+  "description": "Dhokha hua? Boliye. Voice-first first aid for cyber fraud.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf8f3",
+  "theme_color": "#14213d",
+  "lang": "hi-IN",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
