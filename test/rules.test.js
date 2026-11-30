@@ -80,3 +80,30 @@ test('Hindi replies are not mistaken for Marathi', () => {
   assert.equal(detectLanguage(r.reply), 'hi-IN');
   assert.equal(detectLanguage('मला काय करावे, माझ्या खात्यातून पैसे गेले'), 'mr-IN');
 });
+
+test('false positives: traffic challan, bank advisories, gift cards, lost cards', () => {
+  const none = (t) => { const c = classify(t); assert.ok(!POS.includes(c.verdict), `${t} -> ${c.verdict}/${c.scam_type}`); return c; };
+  assert.notEqual(none('police ne challan kata').scam_type, 'digital_arrest');
+  assert.notEqual(none('bank ne bataya OTP kisi ko mat do').scam_type, 'kyc_otp');
+  none('never share your OTP with anyone, says my bank');
+  none('do not share your OTP or PIN with anybody');
+  assert.notEqual(none('Flipkart gift card mila birthday pe').scam_type, 'lottery_prize');
+  for (const t of ['I lost my ATM card', 'I lost my phone and wallet', 'mera sim lost ho gaya']) assert.notEqual(classify(t).stage, 'money_lost', t);
+});
+
+test('genuine bank call and genuine refund are not scams', () => {
+  const a = classify('I got a call from my bank about a flagged transaction. I did not share any OTP or details, hung up, then called the number printed on my card and they confirmed it was genuine.');
+  assert.equal(a.verdict, 'not_scam');
+  assert.equal(a.scam_type, 'general');
+  const b = classify('My refund of Rs 799 was credited to my original payment method, with a confirmation SMS from Amazon. I did not call anyone.');
+  assert.equal(b.verdict, 'not_scam');
+});
+
+test('real scams still detected next to the new guards', () => {
+  assert.equal(classify('Police ne challan bola, otp bata diya aur 5000 kat gaye').stage, 'money_lost');
+  assert.equal(classify('lost my card and 5000 debited from my account').stage, 'money_lost');
+  assert.equal(classify('They said you have won a lucky draw gift, pay fee to claim').scam_type, 'lottery_prize');
+  const r = classify('Someone called saying refund, asked me to share OTP, I shared the OTP and Rs 9000 was debited');
+  assert.equal(r.stage, 'money_lost');
+  assert.ok(POS.includes(r.verdict));
+});

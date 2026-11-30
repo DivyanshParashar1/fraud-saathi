@@ -25,7 +25,7 @@ const KW = {
   investment_task: ['task', 'telegram', 'part time', 'part-time', 'youtube like', 'like karne', 'review', 'rating', 'invest', 'investment', 'trading', 'stock tips', 'ipo', 'double', 'returns', 'profit', 'crypto', 'usdt', 'टास्क', 'निवेश', 'मुनाफा', 'ट्रेडिंग', 'टेलीग्राम', 'டிரேடிங்', 'ட்ரேடிங்', 'லாபம்', 'முதலீடு', 'டாஸ்க்', 'டெலிகிராம்', 'வாட்ஸ்அப் குழு', 'ট্রেডিং', 'লাভ', 'বিনিয়োগ', 'টাস্ক', 'টেলিগ্রাম', 'হোয়াটসঅ্যাপ গ্রুপ', 'ट्रेडिंग', 'नफा', 'गुंतवणूक', 'व्हॉट्सअॅप ग्रुप', 'व्हॉट्सॲप ग्रुप'],
   sextortion: ['nude', 'obscene', 'blackmail', 'viral kar', 'viral kar denge', 'sextortion', 'private video', 'morphed video', 'अश्लील', 'वायरल', 'ब्लैकमेल', 'न्यूड', 'ஆபாச', 'வைரல்', 'பிளாக்மெயில்', 'நிர்வாண', 'অশ্লীল', 'ভাইরাল', 'ব্ল্যাকমেল', 'নগ্ন', 'व्हायरल', 'ब्लॅकमेल', 'नग्न'],
   electricity_bill: ['electricity', 'bijli', 'light bill', 'power cut tonight', 'connection cut', 'connection kat', 'बिजली', 'कनेक्शन कट', 'बिल जमा', 'மின்சார', 'மின் கட்டணம்', 'மின் இணைப்பு', 'বিদ্যুৎ', 'বিদ্যুতের', 'वीज बिल', 'वीजपुरवठा', 'वीज कनेक्शन'],
-  lottery_prize: ['lottery', 'kbc', 'kaun banega', 'prize', 'jeeta', 'jeet gaye', 'inam', 'inaam', 'lucky draw', 'gift', 'इनाम', 'लॉटरी', 'केबीसी', 'லாட்டரி', 'பரிசு', 'কேবিসি', 'লটারি', 'পুরস্কার', 'বাম্পার', 'बक्षीस', 'बक्षिस', 'पारितोषिक'],
+  lottery_prize: ['lottery', 'kbc', 'kaun banega', 'prize', 'jeeta', 'jeet gaye', 'inam', 'inaam', 'lucky draw', 'gift jeet', 'you have won', 'you won ', 'i won ', 'gift voucher claim', 'claim your gift', 'claim gift', 'free gift', 'gift card claim', 'gift milega', 'gift fee', 'इनाम', 'लॉटरी', 'केबीसी', 'லாட்டரி', 'பரிசு', 'কேবিসি', 'লটারি', 'পুরস্কার', 'বাম্পার', 'बक्षीस', 'बक्षिस', 'पारितोषिक'],
   loan_app: ['loan app', 'instant loan', 'loan wale', 'contacts ko bhej', 'morph', 'harass', 'recovery agent', 'लोन ऐप', 'लोन', 'லோன் ஆப்', 'கடன் செயலி', 'கடன் ஆப்', 'লোন অ্যাপ', 'ঋণ অ্যাপ', 'লোন', 'லோன்', 'लोन अॅप', 'कर्ज अॅप', 'कर्ज'],
   remote_access: ['anydesk', 'any desk', 'teamviewer', 'team viewer', 'quicksupport', 'quick support', 'screen share', 'screen sharing', 'app download karwaya', 'apk', 'एनीडेस्क', 'எனிடெஸ்க்', 'ஸ்கிரீன் ஷேர்', 'এনিডেস্ক', 'স্ক্রিন শেয়ার', 'स्क्रीन शेअर', 'टीमव्ह्यूअर'],
   fake_job: ['job offer', 'registration fee', 'joining fee', 'naukri', 'job lagwa', 'work from home', 'नौकरी', 'रजिस्ट्रेशन फीस', 'வேலை வாய்ப்பு', 'பதிவு கட்டணம்', 'চাকরির অফার', 'চাকরি', 'রেজিস্ট্রেশন ফি', 'नोंदणी शुल्क', 'रजिस्ट्रेशन फी'],
@@ -34,6 +34,10 @@ const KW = {
 
 const LOST = ['kat gaye', 'kat gaya', 'kat gya', 'kat liye', 'katt gaye', 'debit', 'debited', 'deducted', 'chale gaye', 'chala gaya', 'nikal gaye', 'nikal liye', 'transfer kar diya', 'transfer kiya', 'bhej diye', 'bhej diya', 'de diye', 'de diya', 'pay kar diya', 'paid', 'lost', 'gone from my account', 'took my money', 'withdrawn', 'कट गए', 'कट गया', 'चले गए', 'भेज दिए', 'भेज दिया', 'निकल गए', 'ट्रांसफर कर दिया', 'दे दिए', 'அனுப்பிவிட்டேன்', 'பணம் போய்', 'போய்விட்டது', 'போயிடுச்சு', 'எடுத்துவிட்டார்', 'எடுத்துவிட்டனர்', 'எடுத்துட்டாங்க', 'கொடுத்துவிட்டேன்', 'கழிக்கப்பட்ட', 'இழந்தேன்', 'টাকা কেটে', 'কেটে নিয়েছে', 'পাঠিয়ে দিয়েছি', 'চলে গেছে', 'খোয়া গেছে', 'দিয়ে দিয়েছি', 'पैसे गेले', 'रुपये गेले', 'कापले', 'पाठवले आहेत', 'पाठवून दिले', 'काढून घेतले', 'दिले आहेत'];
 const ONGOING = ['abhi bhi', 'abhi call', 'call pe hai', 'line pe hai', 'call par hai', 'keh raha hai', 'bol raha hai', 'bol rahe hai', 'bol rahe hain', 'keh rahe', 'right now', 'still on the call', 'is on the call', 'is asking me', 'asking me to', 'ghar se bahar mat', 'don\'t leave', 'अभी भी', 'कॉल पर है', 'बोल रहा है', 'कह रहा है', 'बोल रहे हैं', 'இன்னும் அழைப்பில்', 'இப்போது அழைப்பில்', 'மிரட்டுகிறார்', 'மிரட்டுகின்றனர்', 'এখনও ফোনে', 'এখনো ফোনে', 'হুমকি দিচ্ছে', 'এখনও লাইনে', 'अजून कॉलवर', 'आत्ता कॉलवर', 'धमकी देत आहे', 'धमकावत आहे', 'धमकी देत आहेत'];
+// Advisory or negated OTP/PIN talk ("never share your OTP", "OTP kisi ko mat do", "did not share any OTP") is not a scam signal.
+const ADVISORY = /(?:never|do not|don'?t|dont|please do not|should not|shouldn'?t|did not|didn'?t|have not|haven'?t)\s+(?:ever\s+)?(?:share|give|tell|reveal|disclose)(?:d)?\s+(?:\S+\s+){0,3}?(?:otp|pin|password|cvv)s?\b(?:\s+(?:or|and|,)\s+(?:details|pin|password|cvv|otp)s?)?|(?:otp|pin|password|cvv|ओटीपी|पिन)(?:\s+\S+){0,4}\s+(?:kisi\s+(?:ko|se)\s+)?(?:mat|na|nahi|nahin)\s+(?:do|dena|batao|batana|bolo|bolna|share|dijiye|dijiyega|bataiye|bataiyega)|(?:kisi\s+(?:ko|se)\s+)?(?:otp|pin|password|ओटीपी|पिन)\s+(?:kisi\s+ko\s+)?(?:share\s+)?(?:nahi|mat)\s+(?:karna|karein|karo|do|dena|batana)|(?:ओटीपी|पिन)[^.]{0,30}(?:किसी\s+को\s+)?(?:मत|न)\s+(?:दो|दें|बताओ|बताएं|बताइए|देना|बताना)/g;
+// Phrases that clearly describe a genuine, verified interaction. Only honoured when nothing else points to a loss or a live threat.
+const STRONG_SAFE = /confirmed (?:it|that it|this) (?:was|is) (?:genuine|real|legit)|credited to my original payment method|(?:called|dialled|dialed|rang) the number (?:printed )?(?:on|at the back of) (?:my|the) (?:debit |credit |atm )?card|did not share any otp|bank (?:ne )?(?:confirm|confirmed) (?:kiya|that)|genuine hai/;
 const SAFE = ['real bank', 'branch visit', 'my friend', 'genuine', 'verified on official'];
 
 function norm(s) {
@@ -47,7 +51,11 @@ function count(text, list) {
 }
 
 export function classify(rawText) {
-  const t = norm(rawText);
+  const t0 = norm(rawText);
+  // Keyword matching runs on text with advisory OTP talk removed; a traffic challan is not a police-arrest story.
+  let t = t0.replace(ADVISORY, ' ');
+  if (/challan|chalan|चालान/.test(t)) t = t.replace(/police|policeman|पुलिस|पोलीस/g, ' ');
+  const strongSafe = STRONG_SAFE.test(t0);
   const scores = {};
   const signals = {};
   for (const [type, list] of Object.entries(KW)) {
@@ -59,7 +67,11 @@ export function classify(rawText) {
   for (const [k, v] of Object.entries(scores)) if (v > top) { type = k; top = v; }
   // "have not paid", "paise nahi bheje", "कोई पैसा नहीं गया" must not count as a loss.
   const negated = /(not|never|didn'?t|did not|haven'?t|have not)\s+(yet\s+)?(paid|sent|transferred|lost)\b|no money (was )?(taken|debited|lost|sent)|(paisa|paise|money|payment|rupay\w*|पैसा|पैसे)\s+(\S+\s+){0,2}(nahi|nahin|nhi|नहीं|नही)\s+(diya|diye|bheja|bheje|gaya|gaye|kata|kate|दिया|दिए|भेजा|भेजे|गया|गए|कटा|कटे)|कोई पैसा नहीं|(দিইনি|দেইনি|পাঠাইনি|পাঠাইনি|কেটে নেয়নি|যায়নি)|(கொடுக்கவில்லை|அனுப்பவில்லை|இழக்கவில்லை|போகவில்லை|எடுக்கவில்லை)|(दिले|दिलेले|पाठवले|पाठवलेले|गेले|गेलेले|कापले)\s+नाही(त)?/.test(t);
-  const lost = count(t, LOST).n > 0 && !(negated && count(t, LOST).n <= 1);
+  // "lost my ATM card/phone/wallet/SIM" is a lost object, not lost money (unless a money word like debited also appears).
+  const tl = t.replace(/\b(?:lost|lose|losing|misplaced)\s+(?:my|the|his|her|our|a)?\s*(?:atm\s+|debit\s+|credit\s+|pan\s+|aadhaar\s+|aadhar\s+|sim\s+)?(?:card|phone|mobile|wallet|sim|purse|bag|documents?|id)s?\b/g, ' ');
+  const tl2 = tl.replace(/\b(?:card|phone|mobile|wallet|sim|purse|bag)s?\s+(?:is\s+|was\s+)?lost\b/g, ' ');
+  const lostN = count(tl2, LOST).n;
+  const lost = lostN > 0 && !(negated && lostN <= 1);
   const ongoing = count(t, ONGOING).n > 0;
   const safe = count(t, SAFE).n > 0;
   let verdict = 'unclear';
@@ -67,9 +79,11 @@ export function classify(rawText) {
   else if (top === 1) verdict = 'likely_scam';
   else if (lost) verdict = 'likely_scam';
   if (safe && top === 0) verdict = 'not_scam';
+  // A verified-genuine interaction with at most one weak keyword and no loss or live threat is not a scam.
+  if (strongSafe && top <= 1 && !lost && !ongoing) { verdict = 'not_scam'; type = 'general'; top = 0; }
   const confidence = verdict === 'scam' ? Math.min(0.95, 0.6 + 0.1 * top) : verdict === 'likely_scam' ? 0.55 : verdict === 'not_scam' ? 0.5 : 0.3;
   const stage = lost ? 'money_lost' : ongoing ? 'ongoing' : top ? 'no_loss_yet' : 'unknown';
-  return { verdict, scam_type: type, confidence, stage, signals: signals[type] || [], all_scores: scores };
+  return { verdict, scam_type: type, confidence, stage, signals: type === 'general' ? [] : signals[type] || [], all_scores: scores };
 }
 
 const NUM_WORDS = { ek: 1, do: 2, teen: 3, tin: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, che: 6, saat: 7, aath: 8, nau: 9, das: 10, bees: 20, pachees: 25, tees: 30, chalis: 40, pachas: 50, pachaas: 50, sau: 100,
