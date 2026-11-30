@@ -32,7 +32,13 @@ const HINGLISH = new Set(('hai hain tha thi the nahi nahin kya kyu kyun kaise ka
   'lakh bhai ji wala wali bata batao bataya phone pe par se ko ka ki ke ne aur bhi toh ho hoga hogi kuch sab jaldi madad ' +
   'ghabra ghabraiye pehle minute ghante kal aaj dhokha bank mein main band khata naam').split(' '));
 
-const MARATHI_HINTS = /(आहे|आहेत|नाही|नाहीत|माझ्या|माझे|मला|झाले|केले|आणि|पैसे गेले|गेले|सांगितला|सांगितले|करायला|काय करावे|खात्यातून|तुमच्या|करू नका|नका)/;
+// Marathi-only markers (none of these is ordinary Hindi). Devanagari has no \b, so match whole tokens with lookarounds.
+// Hindi shares many short words with Marathi ("नका" sits inside Hindi words), so require two distinct markers.
+const MARATHI_STRONG = new Set(['आहे', 'आहेत', 'नाही', 'नाहीत', 'माझ्या', 'माझे', 'मला', 'झाले', 'केले', 'आणि', 'गेले', 'सांगितला', 'सांगितले', 'करायला', 'करावे', 'खात्यातून', 'तुमच्या', 'नका', 'तुम्ही', 'आम्ही', 'झाला', 'केला']);
+const marathiHits = (t) => {
+  const toks = new Set(t.match(/[ऀ-ॿ]+/g) || []);
+  return [...MARATHI_STRONG].filter((w) => toks.has(w)).length;
+};
 
 export function detectLanguage(text = '') {
   const t = String(text);
@@ -42,7 +48,7 @@ export function detectLanguage(text = '') {
     if (n > bestCount) { best = code; bestCount = n; }
   }
   if (best && bestCount >= 2) {
-    if (best === 'hi-IN' && MARATHI_HINTS.test(t)) return 'mr-IN';
+    if (best === 'hi-IN' && marathiHits(t) >= 2) return 'mr-IN';
     return best;
   }
   const words = t.toLowerCase().match(/[a-z]+/g) || [];
@@ -68,4 +74,17 @@ export function langName(code) {
 
 export function ttsLang(code) {
   return (LANGS[code] || LANGS['en-IN']).tts;
+}
+
+// Share of Latin letters among all letters, ignoring URLs and the tokens that stay Latin in every language.
+export function latinShare(text = '') {
+  const t = String(text).replace(/\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:in|com|org|gov)\b/gi, ' ').replace(/\b(?:OTP|PIN|UPI|UTR|KYC|SMS|CVV|QR|ATM|APK|CBI|RBI|NPCI|SIM|OLX|HDFC|SBI|ICICI|Sanchar Saathi|Chakshu)\b/g, ' ');
+  const letters = t.match(/\p{L}/gu) || [];
+  if (!letters.length) return 0;
+  return letters.filter((c) => /[A-Za-z]/.test(c)).length / letters.length;
+}
+
+// True when the language is written in a non-Latin script but the text is mostly Latin letters (Hinglish drift).
+export function wrongScript(langCode, text) {
+  return !['en-IN', 'hi-en'].includes(langCode) && Boolean(LANGS[langCode]) && latinShare(text) > 0.5;
 }

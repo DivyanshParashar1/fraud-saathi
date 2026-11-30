@@ -1,6 +1,6 @@
 // One conversational turn: redact -> detect language -> rule hints -> retrieve -> LLM decides -> safety overlay.
 import { classify, extractFacts, redact, mergeFacts, missingFacts, SCAM_TYPES } from './rules.js';
-import { detectLanguage, langName, LANGS } from './lang.js';
+import { detectLanguage, langName, LANGS, wrongScript } from './lang.js';
 import { retrieve, getChunk } from './rag.js';
 import { chat, hasLLM } from './llm.js';
 import { fallbackTurn, pack } from './templates.js';
@@ -55,6 +55,12 @@ export function hintLine(hint) {
   return `Rule-based hint: weak signal: ${hint.signals.length ? hint.signals.join(', ') : 'none'} (often false positive; decide from the full text, do not anchor on this).`;
 }
 
+function scriptRule(code) {
+  if (code === 'hi-en') return 'hi-en means Hinglish: Hindi written in Latin letters only (no Devanagari).';
+  if (code === 'en-IN') return 'English in Latin letters.';
+  return `${code} means ${langName(code)} written in its own script only, never in Latin letters (never Hinglish); for example hi-IN is Devanagari script only. Numbers like 1930, OTP and website names may stay in Latin.`;
+}
+
 export function systemPrompt(langCode, chunks, hint) {
   const kb = chunks.map((c) => `[${c.id}] ${c.title}\n${c.text}\n(source: ${c.source_title || c.source_url})`).join('\n\n');
   const types = Object.entries(SCAM_TYPES).map(([k, v]) => `${k}: ${v}`).join('\n');
@@ -63,7 +69,7 @@ export function systemPrompt(langCode, chunks, hint) {
 Your job each turn:
 1. DECIDE whether the situation is a scam ("scam", "likely_scam", "unclear", "not_scam"), which scam_type, your confidence (0-1), and the stage: "ongoing" (the scammer is still in contact / pressuring now), "money_lost" (money already left the account), "no_loss_yet", or "unknown". Base the decision on the red flags in the KNOWLEDGE below and the conversation. Never call something safe just because the caller claimed to be an official.
 2. EXTRACT facts the user stated (amount in rupees as a number — the amount lost, or the amount demanded if nothing was lost yet, minutes since it happened, bank, payment method, 12-digit transaction ID/UTR, scammer phone/UPI/app/link, platform, user's name and city). Use null for anything not stated. Never invent facts.
-3. REPLY to speak aloud: in ${langName(langCode)} (${langCode}) — the SAME language and script the user used (Hinglish in Latin letters if they spoke Hinglish). Calm, simple words, at most 70 words, most urgent action first. Write the helpline as 1930.
+3. REPLY to speak aloud: in ${langName(langCode)} (${langCode}) — the SAME language and script the user used. ${scriptRule(langCode)} This applies to the reply, next_question and every plan step. Calm, simple words, at most 70 words, most urgent action first. Write the helpline as 1930.
 4. NEXT_QUESTION: if money was lost, ask for the single most useful missing fact (amount, bank/UPI app, how long ago, transaction ID/UTR, scammer's number) in the same language; otherwise a short clarifying question or null.
 5. PLAN: 3-6 ordered action steps in the user's language. Each step must come from the KNOWLEDGE; put the chunk id you used in source_id (or null for generic safety advice like "hang up"). Include how to get money back / escalate if money was lost.
 6. SUMMARY_EN: a factual first-person English narrative of the incident for a police complaint (only what the user said).
@@ -185,7 +191,7 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
   const guard = makeGuard(allUser, chunks);
 
   let verdict, scamType, stage, confidence, reply, nextQ, plan, redFlags, summaryEn;
-  let mode = 'rules'; let llmError = null; let llm = null;
+  let mode = 'rules'; let llmError = null; let llm = null; let scriptFallback = false; let scriptPlan = false;
   if (hasLLM()) {
     try {
       const messages = [
@@ -217,6 +223,12 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
       plan = (Array.isArray(out.plan) ? out.plan : []).filter((p) => p && typeof p === 'object').slice(0, 7)
         .map((p) => ({ step: guard(String(p.step || '')), source_id: typeof p.source_id === 'string' && getChunk(p.source_id) ? p.source_id : null }))
         .filter((p) => p.step);
+      // Script guard (a retry would blow the latency budget): if the model drifted into Latin letters for a
+      // non-Latin language, keep its decision and speak the vetted template in that language instead.
+      scriptFallback = wrongScript(lang, reply);
+      if (scriptFallback) reply = '';
+      if (wrongScript(lang, nextQ)) { nextQ = null; scriptFallback = true; }
+      if (wrongScript(lang, plan.map((p) => p.step).join(' '))) { plan = []; scriptPlan = true; }
       redFlags = (Array.isArray(out.red_flags) ? out.red_flags : []).slice(0, 6).map((x) => String(x).slice(0, 80));
       summaryEn = guard(String(out.summary_en || '')).slice(0, 1500);
       mode = 'llm';
@@ -228,9 +240,12 @@ export async function runTurn({ session: rawSession = {}, text = '', lang: given
     const followUp = Boolean(session.stage) && session.stage === stage && stage !== 'unknown';
     const fb = fallbackTurn({ lang, verdict, scamType, stage, missing: missingFacts(facts, stage), redacted: flagged, followUp });
     reply = fb.reply; nextQ = fb.next_question; plan = fb.plan; redFlags = hint.signals; summaryEn = '';
-  } else if (!reply) {
-    // Everything the model said was unsafe: speak the vetted template instead of silence.
-    reply = fallbackTurn({ lang, verdict, scamType, stage, missing: missingFacts(facts, stage), redacted: flagged }).reply;
+  } else if (!reply || scriptFallback || scriptPlan) {
+    // Everything the model said was unsafe, or it answered in the wrong script: use the vetted template.
+    const fb = fallbackTurn({ lang, verdict, scamType, stage, missing: missingFacts(facts, stage), redacted: flagged });
+    if (!reply) reply = fb.reply;
+    if (scriptFallback && !nextQ) nextQ = fb.next_question;
+    if (scriptPlan) plan = fb.plan;
   }
 
   // A retracted loss: the amount is no longer "lost", at most something that was demanded.

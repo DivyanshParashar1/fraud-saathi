@@ -79,6 +79,10 @@ test('Hindi replies are not mistaken for Marathi', () => {
   const r = fallbackTurn({ lang: 'hi-IN', verdict: 'scam', scamType: 'kyc_otp', stage: 'money_lost', missing: [] });
   assert.equal(detectLanguage(r.reply), 'hi-IN');
   assert.equal(detectLanguage('मला काय करावे, माझ्या खात्यातून पैसे गेले'), 'mr-IN');
+  // real Hindi model replies that used to trip a single-word "नका" match
+  for (const t of ['नमस्ते, घबराएं नहीं। यह एक फ्रॉड है। तुरंत 1930 पर कॉल करें और अपनी शिकायत दर्ज कराएं। किसी भी और पैसे की मांग को न मानें और कोई भी नया ऐप डाउनलोड न करें।',
+    'आपने जो ओटीपी दिया है, उसे किसी और को न बताएं। तुरंत 1930 पर कॉल करें और अपने बैंक को अभी बताएं।', 'मेरे खाते से पैसे कट गए हैं, मुझे क्या करना चाहिए']) assert.equal(detectLanguage(t), 'hi-IN', t);
+  assert.equal(detectLanguage('OLX वर खरेदीदाराने क्यूआर स्कॅन करायला सांगितला आणि माझ्या खात्यातून १५००० रुपये गेले, मला काय करावे'), 'mr-IN');
 });
 
 test('false positives: traffic challan, bank advisories, gift cards, lost cards', () => {

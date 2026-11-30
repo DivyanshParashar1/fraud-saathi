@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { detectLanguage as detectLang } from '../server/lang.js';
 
 for (const k of ['GNANI_API_KEY', 'OPENROUTER_API_KEY', 'LLM_API_KEY', 'LLM_BASE_URL', 'LLM_MODEL', 'LLM_FALLBACK_MODEL']) delete process.env[k];
 
@@ -151,3 +152,28 @@ test('stage can be downgraded only when the user clearly retracts the loss', asy
   assert.equal(t2.drafts, null);
   assert.equal(t2.session.stage, t2.stage);
 });
+
+test('Latin-letter (Hinglish) reply to Devanagari Hindi input falls back to the Hindi template, keeping the LLM decision', async () => {
+  const { runTurn } = await import('../server/agent.js');
+  const f = await fakeLLM((b, res) => ok(res, turn({ stage: 'ongoing', reply: 'Ghabrayein mat, yeh ek scam hai. Turant call kaat dein.', next_question: 'Kya aap abhi call par hain?', plan: [{ step: 'Call kaat dein aur 1930 par report karein.', source_id: null }] })), { LLM_FALLBACK_MODEL: '' });
+  const out = await runTurn({ text: 'मुझे सीबीआई अधिकारी का वीडियो कॉल आया है, कह रहे हैं आप पर वारंट है, अभी भी कॉल पर हैं' });
+  const prompt = f.seen[0].messages[0].content;
+  f.close();
+  assert.match(prompt, /Devanagari script only/);
+  assert.equal(out.mode, 'llm');
+  assert.equal(out.stage, 'ongoing');
+  assert.equal(out.verdict, 'scam');
+  assert.equal(detectLanguageOf(out.reply), 'hi-IN');
+  assert.ok(!/[A-Za-z]{4,}/.test(out.reply.replace(/cybercrime\.gov\.in|Sanchar Saathi|Chakshu/g, '')), out.reply);
+  assert.ok(out.plan.every((p) => !/Call kaat/.test(p.step)));
+  assert.match(out.reply, /1930/);
+});
+
+test('a proper Devanagari Hindi reply is kept as the model wrote it', async () => {
+  const { runTurn } = await import('../server/agent.js');
+  const f = await fakeLLM((b, res) => ok(res, turn({ reply: 'घबराइए मत। अभी 1930 पर कॉल कीजिए और बैंक को बताइए।' })), { LLM_FALLBACK_MODEL: '' });
+  const out = await runTurn({ text: 'मैंने ओटीपी बता दिया और 38000 रुपये कट गए' });
+  f.close();
+  assert.match(out.reply, /^घबराइए मत/);
+});
+const detectLanguageOf = detectLang;
