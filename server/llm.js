@@ -6,12 +6,12 @@ const real = (v) => (v && !/^(your[-_]|changeme|xxx|<)/i.test(v.trim()) ? v.trim
 const OPENROUTER = 'https://openrouter.ai/api';
 const LLM_BASE = () => process.env.LLM_BASE_URL || OPENROUTER;
 const LLM_KEY = () => real(process.env.LLM_API_KEY) || real(process.env.OPENROUTER_API_KEY);
-// Probed: 3.1-flash-lite answers in ~3.5 s, 3.7-flash in ~9 s for the same turn, so lite is primary to fit the budget.
+// Probed: 3.1-flash-lite answers in ~3 s and 3.7-flash in ~7-9 s, so lite is primary; 3.5-flash-lite is the fast fallback that fits the rest of the budget.
 const LLM_MODEL = () => process.env.LLM_MODEL || 'google/gemini-3.1-flash-lite';
-const LLM_FALLBACK = () => process.env.LLM_FALLBACK_MODEL ?? 'google/gemini-3.7-flash';
+const LLM_FALLBACK = () => process.env.LLM_FALLBACK_MODEL ?? 'google/gemini-3.5-flash-lite';
 // One latency budget for the whole turn (primary + fallback + request-shape retries). LLM_TIMEOUT_MS is a legacy alias.
 const BUDGET_MS = () => Number(process.env.LLM_BUDGET_MS || process.env.LLM_TIMEOUT_MS) || 10000;
-const MIN_FALLBACK_MS = 2500;
+const MIN_FALLBACK_MS = 4000; // the primary is capped at budget minus this (6 s of 10 s), so the fallback gets >= 4 s
 export const llmModel = () => LLM_MODEL();
 export const hasLLM = () => Boolean(LLM_KEY());
 

@@ -46,13 +46,14 @@ test('runTurn exposes llm meta and treats finish=length as a failure', async () 
 test('one latency budget spans primary and fallback', async () => {
   const { runTurn } = await import('../server/agent.js');
   // primary hangs, fallback answers: primary is capped to leave room for the fallback
-  let f = await fakeLLM((b, res) => { if (b.model === 'slow/primary') return; ok(res, turn()); }, { LLM_MODEL: 'slow/primary', LLM_FALLBACK_MODEL: 'fast/fb', LLM_BUDGET_MS: '6000' });
+  let f = await fakeLLM((b, res) => { if (b.model === 'slow/primary') return; ok(res, turn()); }, { LLM_MODEL: 'slow/primary', LLM_FALLBACK_MODEL: 'fast/fb', LLM_BUDGET_MS: '10000' });
   let t0 = Date.now();
   let out = await runTurn({ text: 'OTP diya, 38000 kat gaye' });
   f.close();
   assert.equal(out.mode, 'llm');
   assert.equal(out.llm.model, 'fast/fb');
-  assert.ok(Date.now() - t0 < 6500, `took ${Date.now() - t0}ms`);
+  // the primary is cut off at ~6 s of the 10 s budget, leaving the fallback >= 4 s
+  assert.ok(Date.now() - t0 >= 5800 && Date.now() - t0 < 7500, `took ${Date.now() - t0}ms`);
 
   // both hang: whole turn stays within the budget, then rules answer
   f = await fakeLLM(() => {}, { LLM_MODEL: 'slow/a', LLM_FALLBACK_MODEL: 'slow/b', LLM_BUDGET_MS: '4000' });
@@ -177,3 +178,13 @@ test('a proper Devanagari Hindi reply is kept as the model wrote it', async () =
   assert.match(out.reply, /^घबराइए मत/);
 });
 const detectLanguageOf = detectLang;
+
+test('default models: lite primary, 3.5 flash-lite fallback', async () => {
+  const f = await fakeLLM((b, res) => ok(res, turn()), {});
+  const { chat } = await import('../server/llm.js');
+  await chat([{ role: 'user', content: 'x' }]);
+  f.close();
+  assert.equal(f.seen[0].model, 'google/gemini-3.1-flash-lite');
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(new URL('../server/llm.js', import.meta.url), 'utf8'), /\?\? 'google\/gemini-3\.5-flash-lite'/);
+});
