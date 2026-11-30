@@ -16,7 +16,7 @@ Format: a **hybrid**. Animated scenes for the story and the architecture, and **
 **Narration (N1):** "Ten minutes ago, Rajesh, fifty-eight, from Kanpur, shared an OTP with a caller pretending to be his bank. Thirty-eight thousand rupees are gone. What he does in the next few minutes matters."
 
 ## Scene 2: The problem (0:14 – 0:30) · animated
-**Visual:** Big counters roll up: **₹22,495 crore** lost in 2025 · **28 lakh+** complaints. Then a long English form with 20+ fields, and a confused elderly face. Word cloud: UTR? RRN? Which bank? Which portal?
+**Visual:** Big counters roll up: **₹22,495 crore** lost in 2025 · **28 lakh+** complaints. Then a long English form, and a confused elderly face. Word cloud: UTR? RRN? Which bank? Which portal?
 **On-screen text:** "Fast reporting gives the best chance to hold the money. But victims panic, and the help is in English forms."
 **Narration (N2):** "Indians lost over twenty-two thousand crore rupees to cyber fraud last year. Reporting fast to 1930 and the bank gives the best chance of holding the money. But victims are panicking, many are elderly, and the help is a long English form."
 
@@ -55,12 +55,12 @@ Show: the badge changes to **Hindi**, the verdict reads **"Scammer is still in c
 
 ## Scene 7: How it works (2:10 – 2:32) · animated diagram
 **Visual:** Animated left-to-right pipeline:
-Mic → **Gnani Prisma v3.0** (auto language ID) → **Gemini Flash via OpenRouter** + **RAG over 50 official-source chunks** (I4C, RBI, NPCI, Sanchar Saathi) → **Safety guard** (1930 first · no invented numbers or sites · OTP masking) → **Gnani Timbre** voice.
+Mic → **Gnani Prisma v3.0** (auto language ID) → **Gemini 3.1 Flash-Lite via OpenRouter** (Gemini 3.5 Flash-Lite fallback) + **RAG over 50 official-source chunks** (I4C, RBI, NPCI, Sanchar Saathi) → **Safety guard** (1930 first · no invented numbers or sites · OTP masking) → **Gnani Timbre** voice.
 **On-screen text:** "The LLM decides. It can't invent."
-**Narration (N7):** "Under the hood: Gnani's Prisma model hears and detects the language. Gemini Flash decides, grounded in fifty chunks from official sources. A safety guard keeps 1930 first, masks OTPs, and blocks any number or website the model makes up. Gnani's Timbre speaks the answer."
+**Narration (N7):** "Under the hood: Gnani's Prisma model hears and detects the language. Gemini Flash-Lite decides, grounded in fifty chunks from official sources. A safety guard keeps 1930 first, masks OTPs, and blocks any number or website the model makes up. Gnani's Timbre speaks the answer."
 
 ## Scene 8: Proof (2:32 – 2:44) · screen + animated
-**Visual:** Terminal: `docker compose up`, then the app opens at localhost:3000 with no keys ("key not set" pills). Then a table flashes up: eval on 31 labelled cases, rules baseline 87%, live LLM numbers (fill in after you run `node --env-file=.env eval/run.js`).
+**Visual:** Terminal: `docker compose up`, then the app opens at localhost:3000 with no keys ("key not set" pills). Then a table flashes up: eval on 31 labelled cases, live LLM: 100% verdict (accepted set), 96.8% exact, 100% recall, 0 leaks, 2.2 s median; keyless rules: 93.5% exact verdict.
 **Narration (N8):** "It starts with one command, even without keys, and we test it on thirty-one labelled cases across six languages, including tricky non-scams and prompt-injection attacks."
 
 ## Scene 9: Vision and close (2:44 – 2:55) · animated
