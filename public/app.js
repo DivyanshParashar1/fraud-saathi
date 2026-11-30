@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { session: {}, status: null, lastTurn: null, recorder: null, recognizer: null, audio: null, clockTimer: null, incidentAt: null, tab: 'complaint', busy: false, lastLang: null };
+  const state = { session: {}, status: null, lastTurn: null, recorder: null, recognizer: null, audio: null, clockTimer: null, incidentAt: null, tab: 'complaint', busy: false, micState: 'idle', noVoice: false, retry: null, sourceCount: 0 };
 
   const DEBUG = new URLSearchParams(location.search).get('debug') === '1';
   const DEMOS = {
@@ -10,9 +10,38 @@
     qr: 'Someone on OLX says he is an army officer and wants to buy my sofa. He sent a QR code on WhatsApp and says I have to scan it and enter my UPI PIN to receive the payment of 12,000 rupees.',
   };
 
-  const FACT_LABELS = { amount: 'Amount lost', amount_demanded: 'Amount demanded', minutes_ago: 'When', bank_name: 'Bank / app', payment_method: 'Payment mode', transaction_id: 'Transaction ID / UTR', suspect_phone: 'Scammer\'s number', suspect_upi: 'Scammer\'s UPI ID', suspect_link_or_app: 'Link / app', platform: 'Contacted via', victim_name: 'Your name', victim_city: 'City' };
-  const VERDICT_TEXT = { scam: 'Scam', likely_scam: 'Likely scam', unclear: 'Not sure yet', not_scam: 'Looks safe' };
-  const STAGE_TEXT = { ongoing: 'Scammer is still in contact — act now.', money_lost: 'Money has left the account — report immediately.', no_loss_yet: 'No money lost yet — do not engage.', unknown: 'Tell us a bit more.' };
+  const FACT_KEYS = ['amount', 'amount_demanded', 'minutes_ago', 'bank_name', 'payment_method', 'transaction_id', 'suspect_phone', 'suspect_upi', 'suspect_link_or_app', 'platform', 'victim_name', 'victim_city'];
+  const STAGE_KEYS = ['ongoing', 'money_lost', 'no_loss_yet', 'unknown'];
+
+  // ---------- localisation ----------
+  // Labels follow the language of the last reply; 'hi-en' (Hinglish) is the default first screen.
+  const I18N = window.FS_I18N;
+  const curLang = () => state.lastTurn?.lang || 'hi-en';
+  const t = (k) => { const d = I18N[curLang()] || I18N.en; return d[k] ?? I18N.en[k]; };
+  const htmlLang = (l) => (l === 'hi-en' ? 'hi-Latn' : l || 'en');
+  function applyLabels() {
+    document.documentElement.lang = htmlLang(curLang());
+    document.querySelectorAll('[data-i18n]').forEach((el) => { const v = t(el.dataset.i18n); if (typeof v === 'string') el.textContent = v; });
+    $('typeInput').placeholder = t('placeholder'); $('typeInput').setAttribute('aria-label', t('typeAria'));
+    setMic(state.micState);
+    if (state.lastTurn?.drafts) $('draftsSummary').textContent = t('draftsSummary');
+    if (state.lastTurn?.sources?.length) $('sourcesSummary').textContent = t('sourcesSummary')(state.sourceCount || 0);
+  }
+
+  // ---------- mic states ----------
+  // idle -> listening -> thinking -> speaking -> idle (works for Gnani, browser speech and typed input)
+  function setMic(st) {
+    state.micState = st;
+    const m = $('mic'); m.dataset.state = st;
+    const main = st === 'idle' && state.noVoice ? t('micUnsupported') : t({ idle: 'micIdle', listening: 'micListening', thinking: 'micThinking', speaking: 'micSpeaking' }[st]);
+    const sub = st === 'idle' && state.noVoice ? t('micUnsupportedSub') : t({ idle: 'micIdleSub', listening: 'micListeningSub', thinking: 'micThinkingSub', speaking: 'micSpeakingSub' }[st]);
+    $('micMain').textContent = main; $('micSub').textContent = sub;
+    $('micLabel').dataset.state = st;
+    m.setAttribute('aria-pressed', String(st === 'listening' || st === 'speaking'));
+    m.setAttribute('aria-label', sub ? `${main}. ${sub}` : main);
+    m.setAttribute('aria-disabled', String(st === 'thinking'));
+    if (st !== 'listening') m.style.setProperty('--level', 0);
+  }
 
   // ---------- status ----------
   async function loadStatus() {
@@ -20,24 +49,25 @@
       const s = await (await fetch('/api/status')).json();
       state.status = s;
       const live = !!s.auto_language;
-      $('voiceLine').textContent = live ? 'Voice: on' : 'Voice AI: key not set — using phone\'s voice';
+      $('voiceLine').textContent = live ? 'Voice: on' : "Voice AI: key not set — using phone's voice";
       $('voiceLine').className = `voice-line ${live ? 'on' : 'off'}`;
       if (DEBUG) document.querySelectorAll('.debug-only').forEach((el) => (el.hidden = false));
       setPill('pill-stt', s.stt.startsWith('gnani') ? 'STT: Gnani Prisma v3' : 'STT: browser', s.stt.startsWith('gnani'));
       setPill('pill-llm', s.llm.includes('rules') ? 'Decider: rules (no key)' : `Decider: ${s.llm.split('/').pop()}`, !s.llm.includes('rules'));
       setPill('pill-tts', s.tts.startsWith('browser') ? 'TTS: browser' : 'TTS: Gnani Timbre', !s.tts.startsWith('browser'));
       $('fallbackLang').hidden = s.auto_language;
-      if (!s.auto_language && !getRecognizer()) $('micLabel').innerHTML = 'Mic needs a Gnani key or Chrome<br><small>Type below, or try a demo</small>';
+      if (!s.auto_language && !getRecognizer()) { state.noVoice = true; setMic(state.micState); }
     } catch { setPill('pill-stt', 'Server offline', false); $('voiceLine').textContent = 'Server offline'; }
   }
-  function setPill(id, text, live) { const el = $(id); el.textContent = text; el.className = `pill ${live ? 'live' : 'fallback'}`; }
+  function setPill(id, text, live) { const el = $(id); el.textContent = text; el.className = `pill debug-only ${live ? 'live' : 'fallback'}`; el.hidden = !DEBUG; }
 
   // ---------- conversation ----------
   function hideHello() { $('hello')?.remove(); }
-  function addMsg(role, html, extra) {
+  function addMsg(role, html, extra, lang) {
     hideHello();
     const div = document.createElement('div');
     div.className = `msg ${role}`;
+    if (lang) div.lang = htmlLang(lang);
     div.innerHTML = html;
     if (extra) div.appendChild(extra);
     $('thread').appendChild(div);
@@ -47,49 +77,73 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function typing(on) {
     let t = document.querySelector('.typing');
-    if (on && !t) { t = document.createElement('div'); t.className = 'typing'; t.innerHTML = '<i></i><i></i><i></i>'; $('thread').appendChild(t); $('thread').scrollTop = $('thread').scrollHeight; }
+    if (on && !t) { t = document.createElement('div'); t.className = 'typing'; t.setAttribute('aria-hidden', 'true'); t.innerHTML = '<i></i><i></i><i></i>'; $('thread').appendChild(t); $('thread').scrollTop = $('thread').scrollHeight; }
     if (!on && t) t.remove();
   }
 
-  async function sendText(text, lang) {
+  // Friendly, localised errors. Always repeats the 1930 line and offers Retry.
+  function errKind(e) {
+    const n = String(e?.error || e?.name || e?.message || e || '');
+    if (/not-?allowed|permission|denied|service-not-allowed/i.test(n)) return 'errDenied';
+    if (/no-speech/i.test(n)) return 'errNoSpeech';
+    if (/audio-capture|NotFound|DevicesNotFound|NotReadable/i.test(n)) return 'errCapture';
+    if (/network|failed to fetch|load failed|NetworkError/i.test(n)) return 'errNetwork';
+    return null;
+  }
+  function showError(kind, retryFn) {
+    document.querySelectorAll('.msg .retry').forEach((b) => b.remove());
+    state.retry = retryFn || null;
+    const div = addMsg('system error', `<span aria-hidden="true">⚠</span> ${esc(t(kind))} ${esc(t('call1930'))}`);
+    if (retryFn) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'retry'; b.textContent = t('retry');
+      b.onclick = () => { b.remove(); retryFn(); };
+      div.appendChild(b);
+    }
+    if (kind === 'errDenied' || kind === 'errUnsupported' || kind === 'errCapture') $('typeInput').focus();
+  }
+
+  async function sendText(text, lang, isRetry) {
     text = String(text || '').trim();
     if (!text || state.busy) return;
-    state.busy = true; $('mic').classList.add('busy');
-    addMsg('user', esc(text));
+    state.busy = true; setMic('thinking');
+    if (!isRetry) addMsg('user', esc(text));
     typing(true);
     try {
       const res = await fetch('/api/turn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, session: state.session, lang }) });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.error || 'Something went wrong');
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'server');
       state.session = out.session; state.lastTurn = out;
       typing(false);
       renderTurn(out);
+      state.busy = false;
+      setMic('idle');
       speak(out.speak, out.lang);
     } catch (e) {
       typing(false);
-      addMsg('system', `⚠ ${esc(e.message)}. If money is gone, call 1930 now.`);
-    } finally { state.busy = false; $('mic').classList.remove('busy'); }
+      state.busy = false; setMic('idle');
+      showError(errKind(e) || 'errServer', () => sendText(text, lang, true));
+    } finally { state.busy = false; }
   }
 
   function renderTurn(o) {
+    applyLabels();
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.innerHTML = `<span>${esc(o.lang_name)} · ${o.mode === 'llm' ? 'AI decision' : 'rules'}</span>`;
-    const replay = document.createElement('button'); replay.type = 'button'; replay.textContent = '▶ Suno';
+    meta.innerHTML = `<span>${esc(o.lang_name)} · ${o.mode === 'llm' ? esc(t('ai')) : esc(t('rules'))}</span>`;
+    const replay = document.createElement('button'); replay.type = 'button'; replay.innerHTML = `<span aria-hidden="true">▶</span> ${esc(t('replay'))}`;
     replay.onclick = () => speak(o.speak, o.lang);
     meta.appendChild(replay);
-    addMsg('bot', `${esc(o.reply)}${o.next_question ? `<span class="q">${esc(o.next_question)}</span>` : ''}`, meta);
+    addMsg('bot', `${esc(o.reply)}${o.next_question ? `<span class="q">${esc(o.next_question)}</span>` : ''}`, meta, o.lang);
     showLang(o.lang_name);
-    document.documentElement.lang = o.lang === 'hi-en' ? 'hi' : (o.lang || 'en').slice(0, 2);
 
     // verdict
     const v = $('verdictCard');
     v.className = `card verdict ${o.verdict}`;
-    $('verdictTag').textContent = VERDICT_TEXT[o.verdict] || o.verdict;
-    $('confidence').textContent = o.verdict === 'unclear' ? '' : `${Math.round((o.confidence || 0) * 100)}% sure`;
-    $('verdictType').textContent = o.verdict === 'not_scam' ? 'No clear scam signs' : o.scam_label;
-    $('stageLine').textContent = STAGE_TEXT[o.stage] || '';
-    $('flags').innerHTML = (o.red_flags || []).map((f) => `<li>⚑ ${esc(f)}</li>`).join('');
+    $('verdictTag').textContent = t(o.verdict) || o.verdict;
+    $('confidence').textContent = o.verdict === 'unclear' ? '' : `${Math.round((o.confidence || 0) * 100)}${t('sure')}`;
+    $('verdictType').textContent = o.verdict === 'not_scam' ? t('noScam') : o.scam_label;
+    $('stageLine').textContent = STAGE_KEYS.includes(o.stage) ? t(`stage_${o.stage}`) : '';
+    $('flags').innerHTML = (o.red_flags || []).map((f) => `<li><span aria-hidden="true">⚑</span> ${esc(f)}</li>`).join('');
 
     // clock
     if (o.stage === 'money_lost') {
@@ -99,16 +153,17 @@
     }
 
     // facts
-    const keys = Object.keys(FACT_LABELS).filter((k) => o.facts[k] !== undefined || (o.missing || []).includes(k));
+    const labels = t('facts');
+    const keys = FACT_KEYS.filter((k) => o.facts[k] !== undefined || (o.missing || []).includes(k));
     if (keys.length) {
       $('factsCard').hidden = false;
       const prev = state.prevFacts || {};
       $('facts').innerHTML = keys.map((k) => {
         const val = o.facts[k];
         const has = val !== undefined && val !== null && val !== '';
-        const shown = !has ? 'needed' : k.startsWith('amount') ? `₹${Number(val).toLocaleString('en-IN')}` : k === 'minutes_ago' ? agoText(val) : esc(val);
+        const shown = !has ? esc(t('needed')) : k.startsWith('amount') ? `₹${Number(val).toLocaleString('en-IN')}` : k === 'minutes_ago' ? esc(t('ago')(val)) : esc(val);
         const fresh = has && prev[k] !== val ? ' fresh' : '';
-        return `<dt>${FACT_LABELS[k]}</dt><dd class="${has ? '' : 'missing'}${fresh}">${shown}</dd>`;
+        return `<dt>${esc(labels[k])}</dt><dd class="${has ? '' : 'missing'}${fresh}">${shown}</dd>`;
       }).join('');
       state.prevFacts = { ...o.facts };
     }
@@ -119,22 +174,23 @@
       const byId = Object.fromEntries((o.sources || []).map((s) => [s.id, s]));
       $('plan').innerHTML = o.plan.map((p) => {
         const s = p.source_id && byId[p.source_id];
-        return `<li>${esc(p.step)}${s ? ` <a class="src" href="${esc(s.url)}" target="_blank" rel="noopener">source</a>` : ''}</li>`;
+        return `<li>${esc(p.step)}${s ? ` <a class="src" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(t('sourceLink'))}</a>` : ''}</li>`;
       }).join('');
     }
 
-    // drafts
-    if (o.drafts) { $('draftsCard').hidden = false; showDraft(); }
+    // drafts (collapsed by default; summary says they are ready)
+    if (o.drafts) { $('draftsCard').hidden = false; $('draftsSummary').textContent = t('draftsSummary'); showDraft(); }
 
-    // sources
+    // sources (collapsed by default)
     if (o.sources?.length) {
+      state.sourceCount = o.sources.length;
       $('sourcesCard').hidden = false;
+      $('sourcesSummary').textContent = t('sourcesSummary')(o.sources.length);
       $('sources').innerHTML = o.sources.map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source_title || s.title)}</a></li>`).join('');
     }
   }
 
-  function agoText(m) { if (m < 60) return `${Math.round(m)} min ago`; if (m < 1440) return `${Math.round(m / 60)} h ago`; return `${Math.round(m / 1440)} day(s) ago`; }
-  function showLang(name) { if (!name) return; const b = $('langBadge'); b.hidden = false; b.textContent = `🗣 ${name} detected — replying in ${name}`; }
+  function showLang(name) { if (!name) return; const b = $('langBadge'); b.hidden = false; b.innerHTML = `<span aria-hidden="true">🗣</span> ${esc(t('badge')(name))}`; }
 
   function startClock() {
     clearInterval(state.clockTimer);
@@ -150,10 +206,19 @@
   function showDraft() {
     const d = state.lastTurn?.drafts; if (!d) return;
     $('draftText').textContent = d[state.tab] || '';
-    document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)));
+    $('draftText').setAttribute('aria-labelledby', `tab-${state.tab}`);
+    document.querySelectorAll('.tabs button').forEach((b) => { const on = b.dataset.tab === state.tab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   }
-  document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { state.tab = b.dataset.tab; showDraft(); }));
-  $('copyDraft').onclick = async () => { try { await navigator.clipboard.writeText($('draftText').textContent); $('copyDraft').textContent = 'Copied ✓'; setTimeout(() => ($('copyDraft').textContent = 'Copy'), 1500); } catch { selectDraft(); } };
+  const tabBtns = [...document.querySelectorAll('.tabs button')];
+  tabBtns.forEach((b, i) => {
+    b.addEventListener('click', () => { state.tab = b.dataset.tab; showDraft(); });
+    b.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const n = tabBtns[(i + (e.key === 'ArrowRight' ? 1 : tabBtns.length - 1)) % tabBtns.length];
+      state.tab = n.dataset.tab; showDraft(); n.focus();
+    });
+  });
+  $('copyDraft').onclick = async () => { try { await navigator.clipboard.writeText($('draftText').textContent); $('copyDraft').textContent = t('copied'); setTimeout(() => ($('copyDraft').textContent = t('copy')), 1500); } catch { selectDraft(); } };
   $('printDraft').onclick = () => {
     const w = window.open('', '_blank'); if (!w) return;
     w.document.write(`<title>Fraud Saathi draft</title><pre style="white-space:pre-wrap;font:14px/1.6 Georgia,serif;max-width:720px;margin:40px auto">${esc($('draftText').textContent)}</pre>`);
@@ -162,38 +227,39 @@
   $('shareDraft').onclick = async () => {
     const text = $('draftText').textContent;
     if (navigator.share) { try { await navigator.share({ title: 'Fraud complaint draft', text }); } catch {} }
-    else { selectDraft(); addMsg('system', 'Sharing not supported here — the draft is selected, copy it.'); }
+    else { selectDraft(); addMsg('system', esc(t('shareUnsupported'))); }
   };
   function selectDraft() { const r = document.createRange(); r.selectNodeContents($('draftText')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
 
   // ---------- speaking ----------
+  function speakingDone() { $('stopSpeak').hidden = true; if (state.micState === 'speaking') setMic('idle'); }
   function stopSpeaking() {
     if (state.audio) { state.audio.pause(); state.audio = null; }
     window.speechSynthesis?.cancel();
-    $('stopSpeak').hidden = true;
+    speakingDone();
   }
   async function speak(text, lang) {
     stopSpeaking();
     if (!text) return;
-    $('stopSpeak').hidden = false;
+    $('stopSpeak').hidden = false; setMic('speaking');
     if (state.status && !state.status.tts.startsWith('browser')) {
       try {
         const res = await fetch('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang }) });
         if (!res.ok) throw new Error('tts');
         const url = URL.createObjectURL(await res.blob());
         state.audio = new Audio(url);
-        state.audio.onended = () => { $('stopSpeak').hidden = true; URL.revokeObjectURL(url); };
+        state.audio.onended = () => { speakingDone(); URL.revokeObjectURL(url); };
         await state.audio.play();
         return;
       } catch { /* fall through to browser voice */ }
     }
-    if (!window.speechSynthesis) { $('stopSpeak').hidden = true; return; }
+    if (!window.speechSynthesis) { speakingDone(); return; }
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang === 'hi-en' ? 'hi-IN' : (lang || 'hi-IN');
     const voice = speechSynthesis.getVoices().find((v) => v.lang === u.lang) || speechSynthesis.getVoices().find((v) => v.lang.startsWith(u.lang.slice(0, 2)));
     if (voice) u.voice = voice;
     u.rate = 0.95;
-    u.onend = () => { $('stopSpeak').hidden = true; };
+    u.onend = speakingDone; u.onerror = speakingDone;
     speechSynthesis.speak(u);
   }
   $('stopSpeak').onclick = stopSpeaking;
@@ -202,19 +268,20 @@
   function getRecognizer() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
 
   async function micClick() {
-    stopSpeaking();
+    if (state.micState === 'thinking') return;
+    if (state.micState === 'speaking') { stopSpeaking(); return; }  // label says "tap to stop"
     const useGnani = state.status?.auto_language;
     if (useGnani) return state.recorder ? finishRecording() : startRecording();
     const R = getRecognizer();
-    if (!R) { $('typeInput').focus(); addMsg('system', 'Voice needs a Gnani key or the Chrome browser. Please type instead.'); return; }
+    if (!R) { showError('errUnsupported'); return; }
     if (state.recognizer) { state.recognizer.stop(); return; }
     const rec = new R(); state.recognizer = rec;
+    let failed = false;
     rec.lang = $('speechLang').value; rec.interimResults = false; rec.maxAlternatives = 1;
-    setMicUI(true);
-    rec.onresult = (e) => { const t = e.results[0][0].transcript; sendText(t); };
-    rec.onerror = (e) => addMsg('system', `Mic error: ${esc(e.error)}. You can type instead.`);
-    rec.onend = () => { state.recognizer = null; setMicUI(false); };
-    rec.start();
+    rec.onresult = (e) => { const tx = e.results[0][0].transcript; state.recognizer = null; sendText(tx); };
+    rec.onerror = (e) => { if (e.error === 'aborted') return; failed = true; setMic('idle'); showError(errKind(e) || 'errServer', micClick); };
+    rec.onend = () => { state.recognizer = null; $('mic').classList.remove('recording'); if (!failed && !state.busy && state.micState === 'listening') setMic('idle'); };
+    try { rec.start(); $('mic').classList.add('recording'); setMic('listening'); } catch (e) { state.recognizer = null; showError(errKind(e) || 'errServer', micClick); }
   }
 
   async function startRecording() {
@@ -224,54 +291,70 @@
         onAutoStop: () => finishRecording(),
       });
       await state.recorder.start();
-      setMicUI(true);
+      $('mic').classList.add('recording'); setMic('listening');
       state.recTimer = setInterval(() => {
         const s = Math.floor((Date.now() - state.recorder.startedAt) / 1000);
-        $('micLabel').innerHTML = `Sun raha hoon… ${28 - s}s<br><small>Tap again to send</small>`;
+        $('micMain').textContent = `${t('micListening')} ${Math.max(0, 28 - s)}s`;
       }, 250);
     } catch (e) {
       state.recorder = null;
-      addMsg('system', `Microphone blocked (${esc(e.message)}). Allow mic access, or type below.`);
+      showError(errKind(e) || 'errCapture', micClick);
     }
   }
 
   async function finishRecording() {
     const rec = state.recorder; if (!rec || !rec.recording) return;
     clearInterval(state.recTimer);
-    state.recorder = null; setMicUI(false);
+    state.recorder = null; $('mic').classList.remove('recording'); setMic('thinking');
     const { blob, seconds } = await rec.stop();
-    if (seconds < 0.8) { addMsg('system', 'Kuch sunai nahi diya. Phir se boliye.'); return; }
-    $('mic').classList.add('busy'); $('micLabel').innerHTML = 'Samajh raha hoon…<br><small>Detecting language</small>';
+    if (seconds < 0.8) { setMic('idle'); showError('errNoSpeech', micClick); return; }
     try {
       const res = await fetch('/api/stt', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: blob });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.error || 'STT failed');
-      if (!out.transcript?.trim()) { addMsg('system', 'Kuch sunai nahi diya. Phir se boliye.'); return; }
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'server');
+      if (!out.transcript?.trim()) { setMic('idle'); showError('errNoSpeech', micClick); return; }
       showLang(out.lang_name);
-      $('mic').classList.remove('busy');
       await sendText(out.transcript, out.lang);
     } catch (e) {
-      addMsg('system', `Could not understand the audio (${esc(e.message)}). Please type, or try again.`);
-    } finally { $('mic').classList.remove('busy'); resetMicLabel(); }
+      setMic('idle');
+      showError(errKind(e) || 'errStt', micClick);
+    }
   }
 
-  function setMicUI(on) { $('mic').classList.toggle('recording', on); if (!on) resetMicLabel(); else if (!state.status?.auto_language) $('micLabel').innerHTML = 'Sun raha hoon…<br><small>Speak now</small>'; }
-  function resetMicLabel() { $('micLabel').innerHTML = 'Dabaiye aur boliye<br><small>Tap to speak · tap again to send</small>'; $('mic').style.setProperty('--level', 0); }
-
   // ---------- wiring ----------
+  function emptySubmit() {
+    const f = $('typeForm'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+    $('typeInput').classList.add('invalid'); $('typeInput').setAttribute('aria-invalid', 'true');
+    const h = $('typeHint'); h.textContent = t('emptyHint'); h.hidden = false;
+    $('typeInput').focus();
+    clearTimeout(state.hintTimer);
+    state.hintTimer = setTimeout(clearHint, 4000);
+  }
+  function clearHint() { $('typeHint').hidden = true; $('typeInput').classList.remove('invalid'); $('typeInput').removeAttribute('aria-invalid'); }
+
   $('mic').addEventListener('click', micClick);
-  $('typeForm').addEventListener('submit', (e) => { e.preventDefault(); const v = $('typeInput').value; $('typeInput').value = ''; sendText(v); });
+  $('typeInput').addEventListener('input', clearHint);
+  $('typeForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = $('typeInput').value;
+    if (!v.trim()) return emptySubmit();
+    clearHint(); $('typeInput').value = ''; sendText(v);
+  });
   document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => sendText(DEMOS[b.dataset.demo])));
   $('reset').addEventListener('click', () => {
     stopSpeaking(); clearInterval(state.clockTimer);
-    Object.assign(state, { session: {}, lastTurn: null, incidentAt: null, prevFacts: null });
-    $('thread').innerHTML = '<div class="msg system">New case started.</div>';
+    Object.assign(state, { session: {}, lastTurn: null, incidentAt: null, prevFacts: null, retry: null, tab: 'complaint' });
     ['clockCard', 'factsCard', 'planCard', 'draftsCard', 'sourcesCard', 'langBadge'].forEach((id) => ($(id).hidden = true));
+    $('draftsCard').open = false; $('sourcesCard').open = false;
+    applyLabels();
+    $('thread').innerHTML = `<div class="msg system">${esc(t('newCase'))}</div>`;
     const v = $('verdictCard'); v.className = 'card verdict empty';
-    $('verdictTag').textContent = 'Waiting'; $('confidence').textContent = ''; $('verdictType').textContent = 'Your case will appear here'; $('stageLine').textContent = 'Speak or type to begin.'; $('flags').innerHTML = '';
+    $('verdictTag').textContent = t('waiting'); $('confidence').textContent = ''; $('verdictType').textContent = t('waitTitle'); $('stageLine').textContent = t('waitStage'); $('flags').innerHTML = '';
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') stopSpeaking(); });
   if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
 
+  setMic('idle');
+  applyLabels();
   loadStatus();
 })();
