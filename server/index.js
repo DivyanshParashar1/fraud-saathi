@@ -38,9 +38,10 @@ function send(res, code, body, headers = {}) {
 
 function readBody(req, limit) {
   return new Promise((resolve, reject) => {
-    const chunks = []; let size = 0;
-    req.on('data', (c) => { size += c.length; if (size > limit) { reject(Object.assign(new Error('Body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
+    const chunks = []; let size = 0; let over = false;
+    // On overflow keep draining (and discarding) so the client can still read our 413; the socket is closed after the reply.
+    req.on('data', (c) => { if (over) return; size += c.length; if (size > limit) { over = true; chunks.length = 0; reject(Object.assign(new Error('Body too large'), { status: 413 })); } else chunks.push(c); });
+    req.on('end', () => { if (!over) resolve(Buffer.concat(chunks)); });
     req.on('error', reject);
   });
 }
@@ -70,7 +71,7 @@ async function serveStatic(req, res) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
+export const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname === '/api/status' && req.method === 'GET') {
@@ -118,15 +119,18 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     const code = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
     console.error(`[${req.method} ${url.pathname}]`, e.message);
+    if (code === 413) { res.on('finish', () => req.socket.destroySoon()); return send(res, code, { error: e.message }, { Connection: 'close' }); }
     return send(res, code, { error: e.message || 'server error' });
   }
 });
 
-process.on('unhandledRejection', (e) => console.error('unhandled', e?.message || e));
-process.on('uncaughtException', (e) => console.error('uncaught', e?.message || e));
-
-const n = loadKB();
-server.listen(PORT, () => {
-  console.log(`Fraud Saathi on http://localhost:${PORT}`);
-  console.log(`  speech (STT/TTS): ${hasSpeech() ? 'Gnani' : 'key not set -> browser fallback'} | LLM: ${hasLLM() ? 'on' : 'key not set -> rules engine'} | knowledge chunks: ${n}`);
-});
+// Only the entry point listens; tests import `server` and listen on port 0 themselves.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.on('unhandledRejection', (e) => console.error('unhandled', e?.message || e));
+  process.on('uncaughtException', (e) => console.error('uncaught', e?.message || e));
+  const n = loadKB();
+  server.listen(PORT, () => {
+    console.log(`Fraud Saathi on http://localhost:${PORT}`);
+    console.log(`  speech (STT/TTS): ${hasSpeech() ? 'Gnani' : 'key not set -> browser fallback'} | LLM: ${hasLLM() ? 'on' : 'key not set -> rules engine'} | knowledge chunks: ${n}`);
+  });
+}
