@@ -119,3 +119,15 @@ test('hint stage follows the current turn, not turn 1', async () => {
   const t2 = await runTurn({ session: t1.session, text: 'maine police ka call kaat diya, paisa nahi diya, ye scam tha' });
   assert.notEqual(t2.stage, 'ongoing');
 });
+
+test('retrieval: regional-language queries find the right scam chunks without the rules hint', async () => {
+  const { retrieve } = await import('../server/rag.js');
+  const top = (text, type) => retrieve({ text, scamType: 'general', stage: 'unknown', k: 8 }).filter((c) => (c.scam_types || []).includes(type));
+  // Tamil: police on a video call threatening arrest over a parcel
+  assert.ok(top('போலீஸ் வீடியோ கால் மூலம் கைது செய்வதாக மிரட்டினர், பார்சலில் போதைப்பொருள் இருக்கிறது என்றனர்', 'digital_arrest').length > 0, 'Tamil digital arrest');
+  // Bengali: video call, intimate video, blackmail for money
+  assert.ok(top('ভিডিও কলে আমার ছবি ভাইরাল করার হুমকি দিয়ে ব্ল্যাকমেইল করছে, টাকা চাইছে', 'sextortion').length > 0, 'Bengali sextortion');
+  // Marathi + Hinglish spot checks
+  assert.ok(top('पोलीस असल्याचे सांगून व्हिडिओ कॉलवर अटक करण्याची धमकी दिली', 'digital_arrest').length > 0, 'Marathi digital arrest');
+  assert.ok(top('bijli bill ka message aaya, connection kat jayega bola', 'electricity_bill').length > 0, 'Hinglish electricity');
+});
